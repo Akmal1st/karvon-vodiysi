@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<title>Karvon vodiysi</title>
+<meta name="claude:search" content="Karvon vodiysi (Долина караванов) is an original Silk Road city-building and economy strategy game in Uzbek and Russian. The player lays roads and irrigation canals, builds homes, farms and workshops, trades with caravans, researches, and survives seasons, droughts, fires and raiders. Isometric hand-drawn look with turquoise domes and clay houses. Also: settlement builder, town simulation, shahar qurish o'yini, градостроительная стратегия.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--tile:#0c5a60;--deep:#083f45;--paper:#fffdf7;--ink:#14302f;--soft:#e3f0ec;--red:#c22f49;--sun:#ffd873}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#8fb7a4;color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:10px;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2{font-family:"Yeseva One",Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+svg.i{width:22px;height:22px;flex:none;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;top:0;left:0;right:0;background:var(--tile);color:#fff;border-bottom:4px solid var(--sun)}
+#top{display:flex;gap:12px;align-items:center;padding:6px 10px 2px;max-width:1240px;margin:auto}
+#top>div{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
+#date{flex:1;flex-direction:column;align-items:stretch!important;gap:3px!important;font-size:14px}
+#date i{height:5px;border-radius:3px;background:var(--deep);display:block;overflow:hidden}#date b{display:block;height:100%;background:var(--sun)}
+#res{display:flex;gap:14px;overflow-x:auto;padding:4px 10px 7px;scrollbar-width:none;max-width:1240px;margin:auto;touch-action:pan-x}
+#res::-webkit-scrollbar{display:none}
+#res span{display:flex;gap:4px;align-items:center;flex:none;font-size:14px;font-variant-numeric:tabular-nums}
+#res .full{color:var(--sun)}#res .zero{opacity:.55}
+#side{position:fixed;right:10px;top:92px;display:flex;flex-direction:column;gap:8px}
+#side button,.sq{width:46px;height:46px;background:var(--paper);display:grid;place-items:center;font-weight:700;box-shadow:0 3px 0 #0003}
+#side button.on{background:var(--sun)}
+#quest{position:fixed;left:10px;top:92px;max-width:min(300px,calc(100% - 80px));background:var(--paper);text-align:left;padding:8px 12px;font-size:14px;line-height:1.3;box-shadow:0 3px 0 #0003}
+#quest b{display:block}#quest.done{background:var(--sun)}
+#toast{position:fixed;left:10px;right:66px;top:168px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+#toast button{pointer-events:auto;background:var(--deep);color:#fff;padding:8px 12px;font-size:14px;text-align:left;line-height:1.3}
+#toast .bad{background:var(--red)}
+</style>
+<canvas id="cv"></canvas>
+<header id="hud" hidden><div id="top"><div id="date"><span id="dt"></span><i><b id="dp"></b></i></div><div id="hp"></div><div id="hm"></div><div id="hg"></div></div><div id="res"></div></header>
+<button id="quest" data-a="open" data-v="quest" hidden></button>
+<div id="side" hidden></div>
+<div id="toast" role="status"></div>
+<style>
+#foot{position:fixed;left:0;right:0;bottom:0}
+#nav{background:var(--tile);color:#fff;display:flex;justify-content:center;padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+#nav button{flex:1;max-width:150px;font-size:13px;display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:52px}
+#nav button.on{background:var(--deep);color:var(--sun)}
+#sheet{background:var(--paper);max-width:760px;margin:auto;border-radius:18px 18px 0 0;max-height:52vh;overflow:auto;padding:14px 16px;border-top:5px solid var(--red);position:relative;touch-action:pan-y;overscroll-behavior:contain}
+#sheet.slim{max-height:260px;padding:8px 0 10px}
+#sheet h2{font-size:24px;padding-right:50px;margin-bottom:6px}
+#sheet p{margin:4px 0 8px}
+.x{position:absolute;right:8px;top:6px;width:44px;font-size:24px}
+.tabs,.cards{display:flex;gap:8px;overflow-x:auto;padding:2px 14px;scrollbar-width:none;touch-action:pan-x}
+.tabs{margin-right:54px}
+.tabs button{flex:none;padding:0 14px;font-weight:500}.tabs .on{background:var(--tile);color:#fff}
+.cards button{flex:none;width:118px;background:var(--soft);padding:6px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+.cards img{width:78px;height:74px;object-fit:contain}.cards .no{opacity:.5}
+.cost{display:flex;gap:3px 8px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.cost span{display:inline-flex;align-items:center;gap:2px}.cost .i{width:17px;height:17px}.cost .lack{color:var(--red);font-weight:700}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #14302f22}
+.row>.g{flex:1}.row small{display:block;font-size:13px;line-height:1.3;opacity:.82}
+.btn{background:var(--tile);color:#fff;padding:8px 14px;font-weight:700}.btn.r{background:var(--red)}.btn.s{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.4;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar{height:9px;background:var(--soft);border-radius:5px;overflow:hidden;margin:6px 0}.bar b{display:block;height:100%;background:var(--tile)}
+.warn{color:var(--red);font-weight:700}
+#place{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;background:var(--paper);border-top:5px solid var(--red)}
+#place p{margin:0;flex:1;max-width:460px;font-size:14px;line-height:1.3}
+textarea{width:100%;font-size:16px;height:64px;border:2px solid var(--tile);border-radius:8px;user-select:text;-webkit-user-select:text}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(#0c5a60 0,#0c5a60e8 24%,#0c5a6000 52%);color:#fff;padding:8vh 18px 24px}
+#start h1{font-size:clamp(42px,12vw,84px)}#start p{max-width:34ch;margin:12px 0 0;font-size:17px}
+#start .m{margin-top:auto;width:min(380px,100%);display:grid;gap:9px}
+#start .m button{padding:12px;font-weight:700;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #0004}
+#start .m .go{background:var(--red);color:#fff;font-size:19px}#start .m small{display:block;font-weight:400;font-size:14px}
+</style>
+<div id="foot" hidden><div id="sheet" hidden></div><div id="place" hidden></div><nav id="nav"></nav></div>
+<div id="start"><h1 id="ttl">Karvon vodiysi</h1><p id="sub"></p><div class="m" id="sm"></div></div>
+<script src="game.js"></script>
+</body></html>

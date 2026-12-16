@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<title>Karvon vodiysi</title>
+<meta name="claude:search" content="Karvon vodiysi (Долина караванов) is an original Silk Road city-building and economy strategy game in Uzbek and Russian. The player lays roads and irrigation canals, builds homes, farms and workshops, trades with caravans, researches, and survives seasons, droughts, fires and raiders. Isometric hand-drawn look with turquoise domes and clay houses. Also: settlement builder, town simulation, shahar qurish o'yini, градостроительная стратегия.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--tile:#0c5a60;--deep:#083f45;--paper:#fffdf7;--ink:#14302f;--soft:#e3f0ec;--red:#c22f49;--sun:#ffd873}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#8fb7a4;color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:10px;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2{font-family:"Yeseva One",Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+svg.i{width:22px;height:22px;flex:none;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;top:0;left:0;right:0;background:var(--tile);color:#fff;border-bottom:4px solid var(--sun)}
+#top{display:flex;gap:12px;align-items:center;padding:6px 10px 2px;max-width:1240px;margin:auto}
+#top>div{display:flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
+#date{flex:1;flex-direction:column;align-items:stretch!important;gap:3px!important;font-size:14px}
+#date i{height:5px;border-radius:3px;background:var(--deep);display:block;overflow:hidden}#date b{display:block;height:100%;background:var(--sun)}
+#res{display:flex;gap:14px;overflow-x:auto;padding:4px 10px 7px;scrollbar-width:none;max-width:1240px;margin:auto;touch-action:pan-x}
+#res::-webkit-scrollbar{display:none}
+#res span{display:flex;gap:4px;align-items:center;flex:none;font-size:14px;font-variant-numeric:tabular-nums}
+#res .full{color:var(--sun)}#res .zero{opacity:.55}
+#side{position:fixed;right:10px;top:92px;display:flex;flex-direction:column;gap:8px}
+#side button,.sq{width:46px;height:46px;background:var(--paper);display:grid;place-items:center;font-weight:700;box-shadow:0 3px 0 #0003}
+#side button.on{background:var(--sun)}
+#quest{position:fixed;left:10px;top:92px;max-width:min(300px,calc(100% - 80px));background:var(--paper);text-align:left;padding:8px 12px;font-size:14px;line-height:1.3;box-shadow:0 3px 0 #0003}
+#quest b{display:block}#quest.done{background:var(--sun)}
+#toast{position:fixed;left:10px;right:66px;top:168px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+#toast button{pointer-events:auto;background:var(--deep);color:#fff;padding:8px 12px;font-size:14px;text-align:left;line-height:1.3}
+#toast .bad{background:var(--red)}
+</style>
+<canvas id="cv"></canvas>
+<header id="hud" hidden><div id="top"><div id="date"><span id="dt"></span><i><b id="dp"></b></i></div><div id="hp"></div><div id="hm"></div><div id="hg"></div></div><div id="res"></div></header>
+<button id="quest" data-a="open" data-v="quest" hidden></button>
+<div id="side" hidden></div>
+<div id="toast" role="status"></div>
+<style>
+#foot{position:fixed;left:0;right:0;bottom:0}
+#nav{background:var(--tile);color:#fff;display:flex;justify-content:center;padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+#nav button{flex:1;max-width:150px;font-size:13px;display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:52px}
+#nav button.on{background:var(--deep);color:var(--sun)}
+#sheet{background:var(--paper);max-width:760px;margin:auto;border-radius:18px 18px 0 0;max-height:52vh;overflow:auto;padding:14px 16px;border-top:5px solid var(--red);position:relative;touch-action:pan-y;overscroll-behavior:contain}
+#sheet.slim{max-height:260px;padding:8px 0 10px}
+#sheet h2{font-size:24px;padding-right:50px;margin-bottom:6px}
+#sheet p{margin:4px 0 8px}
+.x{position:absolute;right:8px;top:6px;width:44px;font-size:24px}
+.tabs,.cards{display:flex;gap:8px;overflow-x:auto;padding:2px 14px;scrollbar-width:none;touch-action:pan-x}
+.tabs{margin-right:54px}
+.tabs button{flex:none;padding:0 14px;font-weight:500}.tabs .on{background:var(--tile);color:#fff}
+.cards button{flex:none;width:118px;background:var(--soft);padding:6px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+.cards img{width:78px;height:74px;object-fit:contain}.cards .no{opacity:.5}
+.cost{display:flex;gap:3px 8px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.cost span{display:inline-flex;align-items:center;gap:2px}.cost .i{width:17px;height:17px}.cost .lack{color:var(--red);font-weight:700}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #14302f22}
+.row>.g{flex:1}.row small{display:block;font-size:13px;line-height:1.3;opacity:.82}
+.btn{background:var(--tile);color:#fff;padding:8px 14px;font-weight:700}.btn.r{background:var(--red)}.btn.s{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.4;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar{height:9px;background:var(--soft);border-radius:5px;overflow:hidden;margin:6px 0}.bar b{display:block;height:100%;background:var(--tile)}
+.warn{color:var(--red);font-weight:700}
+#place{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;background:var(--paper);border-top:5px solid var(--red)}
+#place p{margin:0;flex:1;max-width:460px;font-size:14px;line-height:1.3}
+textarea{width:100%;font-size:16px;height:64px;border:2px solid var(--tile);border-radius:8px;user-select:text;-webkit-user-select:text}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(#0c5a60 0,#0c5a60e8 24%,#0c5a6000 52%);color:#fff;padding:8vh 18px 24px}
+#start h1{font-size:clamp(42px,12vw,84px)}#start p{max-width:34ch;margin:12px 0 0;font-size:17px}
+#start .m{margin-top:auto;width:min(380px,100%);display:grid;gap:9px}
+#start .m button{padding:12px;font-weight:700;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #0004}
+#start .m .go{background:var(--red);color:#fff;font-size:19px}#start .m small{display:block;font-weight:400;font-size:14px}
+</style>
+<div id="foot" hidden><div id="sheet" hidden></div><div id="place" hidden></div><nav id="nav"></nav></div>
+<div id="start"><h1 id="ttl">Karvon vodiysi</h1><p id="sub"></p><div class="m" id="sm"></div></div>
+<script>
+{
+let lang=0;const T=a=>Array.isArray(a)?a[lang]:a;
+const $=q=>document.querySelector(q);
+/* ---------- resources ---------- */
+const R={
+tanga:["Tanga","Монеты"],wood:["Yog'och","Дерево"],stone:["Tosh","Камень"],brick:["G'isht","Кирпич"],
+bread:["Non","Хлеб"],milk:["Sut","Молоко"],fruit:["Meva","Фрукты"],wheat:["Bug'doy","Пшеница"],
+hide:["Teri","Кожа"],cotton:["Paxta","Хлопок"],cloth:["Mato","Ткань"],cocoon:["Pilla","Коконы"],atlas:["Atlas","Атлас"],
+iron:["Temir","Железо"],arms:["Qurol","Оружие"]};
+const P0={wood:4,stone:5,brick:7,bread:4,milk:5,fruit:5,wheat:3,hide:8,cotton:6,cloth:14,cocoon:12,atlas:34,iron:11,arms:32};
+const GOODS=Object.keys(P0),FOOD=["bread","milk","fruit"];
+const IC={
+tanga:'<circle cx="12" cy="12" r="9" fill="#e9b630"/><circle cx="12" cy="12" r="6.3" fill="#ffdf7e"/><rect x="9.6" y="9.6" width="4.8" height="4.8" fill="#b07f12"/>',
+wood:'<rect x="3" y="12" width="18" height="6" rx="3" fill="#8a5a33"/><rect x="5" y="6" width="16" height="6" rx="3" fill="#a9713f"/><circle cx="7" cy="9" r="2.3" fill="#eac794"/><circle cx="5.6" cy="15" r="2.3" fill="#eac794"/>',
+stone:'<path d="M3 18l3-9 7-4 7 6 1 7z" fill="#9aa7a8"/><path d="M6 9l7-4 1 7-5 2z" fill="#d3dcda"/>',
+brick:'<path d="M3 8h8v5H3zM13 8h8v5h-8zM7 14.5h10v5H7z" fill="#d1774c"/><path d="M3 8h8v1.6H3zM13 8h8v1.6h-8zM7 14.5h10v1.6H7z" fill="#efa578"/>',
+bread:'<circle cx="12" cy="12" r="9.2" fill="#c9813a"/><circle cx="12" cy="12" r="7.4" fill="#f0b867"/><circle cx="12" cy="12" r="3.4" fill="#d1924a"/><path d="M12 9.6v4.8M9.6 12h4.8" stroke="#8d5a24"/>',
+milk:'<path d="M8 3h8v4l2 4v10H6V11l2-4z" fill="#fff"/><path d="M6 13h12v8H6z" fill="#9ed3df"/><path d="M8 3h8v3H8z" fill="#c22f49"/>',
+fruit:'<circle cx="9" cy="14" r="6" fill="#f08a2c"/><circle cx="16" cy="13" r="5.4" fill="#f9ab49"/><path d="M11 8q3-6 8-4-2 5-8 4" fill="#57953f"/>',
+wheat:'<path d="M12 22V7" stroke="#b98a24" stroke-width="2"/><path d="M12 2q3 3 0 6-3-3 0-6M12 11q0-4 5-5 0 5-5 5M12 11q0-4-5-5 0 5 5 5M12 16q0-4 5-5 0 5-5 5M12 16q0-4-5-5 0 5 5 5" fill="#f0c143"/>',
+hide:'<path d="M5 4l4 2h6l4-2 1 5-2 3 2 6-4 1-4 3-4-3-4-1 2-6-2-3z" fill="#b0723f"/><path d="M10 9h4v6h-4z" fill="#cf945c"/>',
+cotton:'<circle cx="9" cy="10" r="5" fill="#fff"/><circle cx="15" cy="10" r="5" fill="#eef3f2"/><circle cx="12" cy="7" r="4.6" fill="#fff"/><path d="M6 14q6 6 12 0l-6 7z" fill="#7a5a33"/>',
+cloth:'<rect x="4" y="5" width="16" height="14" rx="2" fill="#4c8fc4"/><path d="M4 9h16M4 13h16" stroke="#fff" stroke-width="1.6"/><rect x="4" y="15" width="16" height="4" fill="#2f6a9b"/>',
+cocoon:'<ellipse cx="9" cy="13" rx="5" ry="7" fill="#f5edcf" transform="rotate(20 9 13)"/><ellipse cx="16" cy="12" rx="4.5" ry="6.5" fill="#fffbe8" transform="rotate(-14 16 12)"/>',
+atlas:'<rect x="4" y="3" width="16" height="18" rx="2" fill="#c22f49"/><path d="M8 3l3 6-3 6 3 6M15 3l3 6-3 6 3 6" stroke="#ffd873" stroke-width="2.4" fill="none"/>',
+iron:'<path d="M3 17l3-7h12l3 7z" fill="#6f7f8c"/><path d="M6 10h12l1 2H5z" fill="#b9c6cf"/>',
+arms:'<path d="M19 3q1 9-9 13l-2-2Q15 9 19 3" fill="#cfdbe0"/><path d="M5 13l6 6M5 20l4-4" stroke="#7a4a26" stroke-width="2.6"/>',
+pop:'<circle cx="12" cy="8" r="4.4" fill="#f0c49a"/><path d="M7.6 7q0-5 4.4-5t4.4 5z" fill="#14302f"/><path d="M4 22q0-9 8-9t8 9z" fill="#ffd873"/>',
+mood:'<path d="M12 21Q1 13 4 7q4-5 8 0 4-5 8 0 3 6-8 14" fill="#ff8094"/>',
+hammer:'<path d="M4 4h11v5H4z" fill="#ffd873"/><path d="M8 9h4v12H8z" fill="#fff"/>',
+camel:'<path d="M3 13q2-6 5-2 2-6 5-1 3 1 4-3l1-3h4v2h-2l-1 6q-1 3-4 3v6h-2v-5H8v5H6v-5q-3 0-3-3" fill="#ffd873"/>',
+star:'<path d="M12 2l3 6h6l-4 5 2 7-7-4-7 4 2-7-4-5h6z" fill="#ffd873"/>',
+scroll:'<path d="M5 4h12v15H5z" fill="#fff"/><path d="M8 8h6M8 12h6" stroke="#0c5a60" stroke-width="1.6"/><rect x="3" y="18" width="17" height="3" rx="1.5" fill="#ffd873"/>',
+town:'<path d="M2 21V12h20v9z" fill="#fff"/><path d="M6 12q0-7 6-9 6 2 6 9" fill="#ffd873"/><path d="M10 21v-5q2-3 4 0v5" fill="#0c5a60"/>',
+gear:'<path d="M4 7h16M4 12h16M4 17h16" stroke="#14302f" stroke-width="2.6" stroke-linecap="round"/>',
+pause:'<path d="M7 5h4v14H7zM14 5h4v14h-4z" fill="#14302f"/>',rm:'<path d="M5 5l14 14M19 5L5 19" stroke="#c22f49" stroke-width="4"/>'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+/* ---------- buildings ---------- */
+const CAT=[["Asosiy","Основа"],["Dehqonchilik","Хозяйство"],["Hunar","Ремёсла"],["Hayot","Жизнь"],["Himoya","Оборона"]];
+const B={
+saroy:{n:["Hokim saroyi","Дворец правителя"],d:["Shahar markazi. Barcha yo'llar shu yerga olib keladi.","Центр города. Все дороги ведут сюда."],s:3,cat:-1,c:{},w:0},
+road:{n:["Yo'l","Дорога"],d:["Binolarni saroy bilan bog'laydi. Suv ustida ko'prik bo'ladi.","Связывает здания с дворцом. Над водой станет мостом."],s:1,cat:0,c:{tanga:1},brush:1},
+ariq:{n:["Ariq","Арык"],d:["Daryodan suv olib keladi va 2 katakkacha yerni sug'oradi.","Ведёт воду от реки и поливает землю на 2 клетки вокруг."],s:1,cat:0,c:{tanga:2},brush:2},
+uy:{n:["Hovli","Дом"],d:["4 kishiga uy. Tadqiqotdan keyin ikki qavatli bo'ladi.","Жильё на 4 человек. После исследования можно надстроить этаж."],s:1,cat:0,c:{wood:10,tanga:5},w:0},
+wood:{n:["O'tinchi","Дровосек"],d:["Atrofdagi daraxtlarni kesadi, ular vaqt o'tib qayta o'sadi.","Рубит деревья рядом; со временем они вырастают снова."],s:1,cat:0,c:{tanga:20,wood:5},w:2,p:5,out:{wood:6},near:"tree",r:4},
+stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:3},near:"rock",r:2},
+brick:{n:["Xumdon","Кирпичная печь"],d:["Daryo loyidan g'isht pishiradi.","Обжигает кирпич из речной глины."],s:1,cat:0,c:{tanga:30,wood:15,stone:10},w:2,p:6,in:{wood:1},out:{brick:3},near:"water",r:3},
+ombor:{n:["Ombor","Склад"],d:["Har bir mahsulotga +100 joy.","+100 места для каждого товара."],s:2,cat:0,c:{wood:30,stone:15,tanga:20},w:1},
+wheat:{n:["Bug'doyzor","Пшеничное поле"],d:["Sug'orilgan yerda tez o'sadi. Qishda dam oladi.","Быстро растёт на политой земле. Зимой отдыхает."],s:2,cat:1,c:{tanga:15,wood:5},w:2,p:15,out:{wheat:14},field:1},
+novvoy:{n:["Novvoyxona","Пекарня"],d:["Bug'doydan tandir non yopadi.","Печёт лепёшки в тандыре."],s:1,cat:1,c:{tanga:25,stone:10,wood:10},w:2,p:4,in:{wheat:2},out:{bread:8}},
+sigir:{n:["Sigirxona","Коровник"],d:["Sigirlar bug'doy yeb, sut va teri beradi.","Коровы едят пшеницу и дают молоко и кожу."],s:2,cat:1,c:{tanga:50,wood:25},w:2,p:7,in:{wheat:2},out:{milk:6,hide:1}},
+bog:{n:["O'rikzor","Абрикосовый сад"],d:["Meva beradi. Suvni yaxshi ko'radi.","Даёт фрукты. Любит воду."],s:2,cat:1,c:{tanga:35,wood:10},w:2,p:17,out:{fruit:14},field:1},
+paxta:{n:["Paxtazor","Хлопковое поле"],d:["To'quvxona uchun paxta yetishtiradi.","Выращивает хлопок для ткацкой."],s:2,cat:1,c:{tanga:30,wood:5},w:3,p:16,out:{cotton:9},field:1},
+tut:{n:["Pillaxona","Шелковичная ферма"],d:["Tut bargida ipak qurti boqadi.","Разводит шелкопряда на листьях тута."],s:2,cat:1,c:{tanga:70,wood:20,brick:10},w:3,p:14,out:{cocoon:5},field:1},
+toquv:{n:["To'quvxona","Ткацкая"],d:["Paxtadan mato to'qiydi.","Ткёт ткань из хлопка."],s:1,cat:2,c:{tanga:50,wood:15,brick:10},w:3,p:6,in:{cotton:2},out:{cloth:2}},
+atlas:{n:["Atlas ustaxonasi","Мастерская атласа"],d:["Pilladan eng qimmat mato — atlas to'qiydi.","Делает из коконов атлас — самый дорогой товар."],s:1,cat:2,c:{tanga:90,brick:25,stone:10},w:3,p:7,in:{cocoon:2},out:{atlas:2}},
+iron:{n:["Temir koni","Железный рудник"],d:["Qizg'ish qoya yonida temir qazadi.","Добывает железо у рыжих скал."],s:1,cat:2,c:{tanga:60,wood:20,stone:15},w:3,p:8,out:{iron:2},near:"ore",r:2},
+temir:{n:["Temirchi","Кузница"],d:["Temir va teridan qurol yasaydi.","Куёт оружие из железа и кожи."],s:1,cat:2,c:{tanga:60,brick:20,stone:10},w:2,p:8,in:{iron:1,hide:1},out:{arms:1}},
+bozor:{n:["Bozor","Базар"],d:["Savdoni ochadi va soliq tushumini oshiradi.","Открывает торговлю и увеличивает налоги."],s:2,cat:2,c:{tanga:40,wood:25,stone:10},w:2},
+karvon:{n:["Karvonsaroy","Караван-сарай"],d:["Karvonlarni qabul qiladi va uzoq shaharlarga jo'natadi.","Принимает караваны и отправляет их в дальние города."],s:2,cat:2,c:{tanga:80,brick:30,wood:20},w:2},
+quduq:{n:["Quduq","Колодец"],d:["5 katak atrofdagi uylarga suv beradi, yong'inni o'chiradi.","Даёт воду домам в 5 клетках, помогает тушить пожары."],s:1,cat:3,c:{tanga:15,stone:8},w:0,r:5},
+sardoba:{n:["Sardoba","Сардоба"],d:["Gumbazli suv ombori. 6 katak atrofda qurg'oqchilikdan asraydi.","Купольное водохранилище. Защищает от засухи в 6 клетках."],s:1,cat:3,c:{tanga:70,brick:25,stone:10},w:1,r:6},
+choy:{n:["Choyxona","Чайхана"],d:["6 katak atrofdagi uylarning kayfiyatini ko'taradi.","Поднимает настроение домам в 6 клетках."],s:1,cat:3,c:{tanga:50,wood:20,brick:5},w:2,r:6},
+hammom:{n:["Hammom","Баня"],d:["Sog'liq va kayfiyat. Daryo yoki ariq yonida quriladi.","Здоровье и настроение. Нужна река или арык рядом."],s:1,cat:3,c:{tanga:70,brick:20,stone:15},w:2,r:7,near:"wet"},
+gul:{n:["Gulzor","Цветник"],d:["Kichik bezak, 4 katak atrofga quvonch.","Небольшое украшение, радует дома в 4 клетках."],s:1,cat:3,c:{tanga:20},w:0,r:4},
+rasad:{n:["Rasadxona","Обсерватория"],d:["Olimlar ilm to'playdi va kashfiyotlar ochadi.","Учёные копят знания и делают открытия."],s:2,cat:3,c:{tanga:100,brick:30,stone:20},w:3},
+minora:{n:["Qorovul minorasi","Сторожевая башня"],d:["5 katakkacha qaroqchilarga o'q uzadi.","Стреляет по разбойникам на 5 клеток."],s:1,cat:4,c:{tanga:50,stone:25,wood:10},w:1,r:5},
+qorgon:{n:["Qo'rg'on","Крепость"],d:["5 tagacha navkar yollash mumkin.","Здесь можно нанять до 5 воинов."],s:2,cat:4,c:{tanga:80,stone:40,brick:20},w:0}};
+const ORDER=["novvoy","wheat","sigir","bog","wood","quduq","stone","brick","choy","bozor"];
+const SEA=[["Bahor","Весна"],["Yoz","Лето"],["Kuz","Осень"],["Qish","Зима"]];
+const TECH={
+bolta:{n:["Po'lat bolta","Стальной топор"],d:["O'tinchi 40% tez ishlaydi","Дровосеки работают на 40% быстрее"],c:15},
+uy2:{n:["Ikki qavatli hovli","Двухэтажный дом"],d:["Hovlini 8 kishilik qilish mumkin","Дом можно расширить до 8 жителей"],c:25},
+chigir:{n:["Chig'ir","Водоподъёмное колесо"],d:["Ariq 1 katak uzoqroqni sug'oradi","Арык поливает на 1 клетку дальше"],c:30},
+tosh:{n:["Yangi kon asboblari","Горные инструменты"],d:["Tosh, g'isht va temir +35%","Камень, кирпич и железо +35%"],c:35},
+zot:{n:["Zotdor sigirlar","Породистые коровы"],d:["Sut 50% ko'proq","Молока на 50% больше"],c:40},
+omb:{n:["Katta tokchalar","Высокие стеллажи"],d:["Har mahsulotga +150 joy","+150 места для товаров"],c:40},
+sandal:{n:["Sandal isitgich","Печь-сандал"],d:["Qishda o'tin ikki barobar kam ketadi","Зимой вдвое меньше дров"],c:45},
+ot:{n:["O't o'chiruvchilar","Пожарная дружина"],d:["Yong'in xavfi ikki barobar kam","Риск пожара вдвое ниже"],c:50},
+yoy:{n:["Og'ir kamon","Тяжёлый лук"],d:["Minora zarbasi +60%","Урон башен +60%"],c:55},
+qilich:{n:["Damashq po'lati","Дамасская сталь"],d:["Navkarlar 50% kuchli","Воины сильнее на 50%"],c:70},
+yol:{n:["Karvon xaritasi","Карта караванов"],d:["Savdo foydasi +20%","Торговая прибыль +20%"],c:80},
+naqsh:{n:["Atlas naqshi","Узор атласа"],d:["Atlas 50% tez to'qiladi","Атлас ткётся на 50% быстрее"],c:90}};
+const CITY=[
+{n:["Samarqand","Самарканд"],g:{bread:30},m:210,d:8,k:.04},
+{n:["Qashg'ar","Кашгар"],g:{cloth:15},m:380,d:14,k:.12},
+{n:["Bag'dod","Багдад"],g:{fruit:30,hide:10},m:430,d:18,k:.18},
+{n:["Damashq","Дамаск"],g:{atlas:15},m:980,d:24,k:.25}];
+const cnt=k=>G.b.filter(b=>b.k==k).length,ov=f=>G.ov.filter(v=>v&f).length;
+const Q=[
+[["3 ta hovli bo'lsin","Постройте дома: всего 3"],()=>[cnt("uy"),3],{wood:25}],
+[["Yana bitta o'tinchi quring (jami 2)","Постройте ещё одного дровосека (всего 2)"],()=>[cnt("wood"),2],{tanga:40}],
+[["Daryodan ariq torting: 10 katak","Проведите арык от реки: 10 клеток"],()=>[G.ov.filter((v,i)=>v&2&&wet[i]).length,10],{tanga:40,wood:10}],
+[["2 ta bug'doyzor eking","Засейте 2 пшеничных поля"],()=>[cnt("wheat"),2],{stone:15}],
+[["Novvoyxona quring","Постройте пекарню"],()=>[cnt("novvoy"),1],{bread:25}],
+[["Uylarga suv: quduq quring","Дайте домам воду: постройте колодец"],()=>[cnt("quduq"),1],{tanga:50}],
+[["Tosh koni va xumdon quring","Постройте каменоломню и кирпичную печь"],()=>[Math.min(1,cnt("stone"))+Math.min(1,cnt("brick")),2],{tanga:60,wood:20}],
+[["Sigirxona quring","Постройте коровник"],()=>[cnt("sigir"),1],{wheat:20}],
+[["Aholi soni 20 ga yetsin","Население: 20 человек"],()=>[G.pop,20],{tanga:100}],
+[["Bozor oching","Откройте базар"],()=>[cnt("bozor"),1],{tanga:60}],
+[["Choyxona quring, kayfiyat 65 bo'lsin","Постройте чайхану, настроение 65"],()=>[cnt("choy")?Math.round(G.mood):0,65],{brick:20}],
+[["Qorovul minorasini quring","Постройте сторожевую башню"],()=>[cnt("minora"),1],{stone:25}],
+[["Paxta va to'quvxona: 10 mato to'qing","Хлопок и ткацкая: сотките 10 ткани"],()=>[G.made.cloth||0,10],{tanga:120}],
+[["Karvonsaroy quring","Постройте караван-сарай"],()=>[cnt("karvon"),1],{tanga:100}],
+[["Birinchi karvonni jo'nating","Отправьте первый караван"],()=>[G.sent,1],{brick:25}],
+[["Rasadxonada 3 ta kashfiyot qiling","Сделайте 3 открытия в обсерватории"],()=>[Object.keys(G.tech).length,3],{tanga:150}],
+[["3 ta navkar yollang","Наймите 3 воинов"],()=>[G.guards.length,3],{arms:2,tanga:80}],
+[["20 atlas to'qing","Сотките 20 атласа"],()=>[G.made.atlas||0,20],{tanga:300}],
+[["Buyuk shahar: 80 aholi","Великий город: 80 жителей"],()=>[G.pop,80],{tanga:800}]];
+/* ---------- sprites: everything drawn in code ---------- */
+const K=2,HD=84;
+const mix=(a,b,t)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));a=p(a);b=p(b);return"#"+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,0)).join("")};
+const lt=(c,t)=>mix(c,"#fff6dc",t),dk=(c,t)=>mix(c,"#3a2338",t);
+const CLAY="#dfae78",SAND="#ecc993",TURQ="#1fa3a6",LAP="#23609c",WOODC="#8d5c36",SNOW="#f3f8fa",REDC="#c22f49";
+let g,S=1,win=false;
+const P=(u,v,h=0)=>[(u-v)*32+S*32+4,(u+v)*16-h+HD];
+function poly(p,f,st){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();if(f){g.fillStyle=f;g.fill()}if(st){g.strokeStyle=st;g.stroke()}}
+function box(a,b,c,d,h0,h1,col,top){
+ poly([P(a,d,h0),P(c,d,h0),P(c,d,h1),P(a,d,h1)],col);
+ poly([P(c,d,h0),P(c,b,h0),P(c,b,h1),P(c,d,h1)],dk(col,.3));
+ poly([P(a,b,h1),P(c,b,h1),P(c,d,h1),P(a,d,h1)],win&&top!==0?SNOW:top||lt(col,.4))}
+function shadow(a,b,c,d,l=.45){poly([P(a,b),P(c,b),P(c+l,b-.05),P(c+l,d),P(c,d+.06),P(a,d+.06)],"#3a233830")}
+/* arch on left (v=const) or right (u=const) face */
+function arch(f,c,w,at,h0,h,col){const q=(t,z)=>f?P(at,c-t,z):P(c+t,at,z);const a=q(-w/2,h0),b=q(-w/2,h0+h*.6),t=q(0,h0+h),d=q(w/2,h0+h*.6),e=q(w/2,h0);
+ g.beginPath();g.moveTo(...a);g.lineTo(...b);g.quadraticCurveTo(b[0],t[1]+h*.12,...t);g.quadraticCurveTo(d[0],t[1]+h*.12,...d);g.lineTo(...e);g.closePath();g.fillStyle=col;g.fill()}
+function dome(u,v,r,h,col,tall=1.25){const[x,y]=P(u,v,h),a=r*45,b=a*.5,H=a*tall;const gr=g.createLinearGradient(x-a,0,x+a,0);gr.addColorStop(0,lt(col,.45));gr.addColorStop(.45,col);gr.addColorStop(1,dk(col,.42));
+ g.beginPath();g.moveTo(x-a,y);g.bezierCurveTo(x-a*1.12,y-H*.65,x-a*.4,y-H*.86,x,y-H*1.08);g.bezierCurveTo(x+a*.4,y-H*.86,x+a*1.12,y-H*.65,x+a,y);g.ellipse(x,y,a,b,0,0,Math.PI);g.fillStyle=gr;g.fill();
+ g.strokeStyle=dk(col,.3)+"66";g.lineWidth=.8;for(const k of[-.5,0,.5]){g.beginPath();g.moveTo(x+a*k,y+b*Math.sqrt(1-k*k));g.quadraticCurveTo(x+a*k*1.15,y-H*.6,x,y-H*1.08);g.stroke()}
+ if(win){g.fillStyle=SNOW;g.beginPath();g.ellipse(x-a*.12,y-H*.82,a*.46,H*.2,-.2,0,7);g.fill()}
+ g.strokeStyle="#f3c74d";g.lineWidth=1.6;g.beginPath();g.moveTo(x,y-H*1.05);g.lineTo(x,y-H*1.08-6);g.stroke()}
+function cyl(u,v,r,h0,h1,col){const[x,y]=P(u,v,h0),a=r*45,b=a*.5,H=h1-h0;const gr=g.createLinearGradient(x-a,0,x+a,0);gr.addColorStop(0,lt(col,.35));gr.addColorStop(1,dk(col,.35));
+ g.fillStyle=gr;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI);g.lineTo(x-a,y-H);g.ellipse(x,y-H,a,b,0,Math.PI,0,true);g.closePath();g.fill();g.fillStyle=lt(col,.5);g.beginPath();g.ellipse(x,y-H,a,b,0,0,7);g.fill()}
+function band(u,v,r,h,w,col){const[x,y]=P(u,v,h),a=r*45,b=a*.5;g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI);g.lineTo(x-a,y-w);g.ellipse(x,y-w,a,b,0,Math.PI,0,true);g.closePath();g.fill()}
+const line=(a,b,c,w=1)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()};
+const dot=(p,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,7);g.fill()};
+function beams(a,c,d,h){for(let u=a+.1;u<c;u+=.16)dot(P(u,d,h),1.2,"#6d4326")}
+function awn(a,b,c,d,h,col){const n=4;for(let i=0;i<n;i++){const x=a+(c-a)*i/n,y=a+(c-a)*(i+1)/n;poly([P(x,b,h+9),P(y,b,h+9),P(y,d,h),P(x,d,h)],i%2?"#fff6e4":col)}for(const u of[a,c])line(P(u,d),P(u,d,h),"#6d4326",1.6)}
+function tree(u,v,z,c){const[x,y]=P(u,v);g.fillStyle="#3a233830";g.beginPath();g.ellipse(x+5*z,y+1,11*z,5*z,0,0,7);g.fill();line([x,y],[x,y-13*z],"#7a4f31",3*z);if(!c){for(const k of[-1,1,-.5,.6])line([x,y-9*z],[x+8*k*z,y-(20+3*k)*z],"#7a4f31",1.3*z);if(win)dot([x,y-21*z],2*z,SNOW);return}
+ for(const[a,b,r,t]of[[4,-15,8,-1],[-5,-17,8,0],[1,-24,8.5,1]])dot([x+a*z,y+b*z],r*z,t<0?dk(c,.28):t?lt(c,.2):c);if(win)dot([x-1*z,y-28*z],5*z,SNOW)}
+function cowG(x,y,c,f=1,z=1){g.save();g.translate(x,y);g.scale(f*z,z);g.fillStyle="#3a233833";g.beginPath();g.ellipse(0,0,9,3,0,0,7);g.fill();
+ g.fillStyle=dk(c,.35);for(const a of[-5,-2.6,3,5])g.fillRect(a,-5,1.6,5);g.fillStyle=c;g.beginPath();g.ellipse(0,-7.5,7.6,4.2,0,0,7);g.fill();g.fillStyle="#fff8ea";g.beginPath();g.ellipse(-2,-8.5,2.8,2.2,.4,0,7);g.fill();g.beginPath();g.ellipse(3.4,-5.6,2,1.4,0,0,7);g.fill();
+ g.fillStyle=c;g.beginPath();g.ellipse(9,-10,3.4,2.5,.5,0,7);g.fill();g.fillStyle="#f5c9b4";g.beginPath();g.arc(11.3,-8.8,1.5,0,7);g.fill();g.strokeStyle="#f7ecd2";g.lineWidth=1.1;g.beginPath();g.moveTo(7.6,-12);g.quadraticCurveTo(6.6,-15,8.8,-15.4);g.moveTo(9.8,-12);g.quadraticCurveTo(11.6,-14,11,-15.6);g.stroke();g.strokeStyle=c;g.beginPath();g.moveTo(-7.4,-9);g.lineTo(-9.4,-4);g.stroke();g.restore()}
+function fence(){for(const[a,b,c,d]of[[.06,.06,1.94,.06],[.06,.06,.06,1.94],[.06,1.94,1.94,1.94],[1.94,.06,1.94,1.94]]){for(const h of[4,8])line(P(a,b,h),P(c,d,h),"#a8733f",1.4);for(let i=0;i<=5;i++){const p=P(a+(c-a)*i/5,b+(d-b)*i/5);line(p,[p[0],p[1]-10],"#7a4f31",2)}}}
+function plot(c){poly([P(.04,.04),P(1.96,.04),P(1.96,1.96),P(.04,1.96)],win?"#dfe5e2":c,"#7a4f3155")}
+function turret(u,v){cyl(u,v,.25,5,42,SAND);band(u,v,.255,30,5,LAP);for(const[a,b]of[[-.16,.1],[.02,.18],[.16,.02]])box(u+a-.05,v+b-.05,u+a+.05,v+b+.05,42,47,SAND);const p=P(u,v,42);line(p,[p[0],p[1]-22],WOODC,1.8);poly([[p[0],p[1]-22],[p[0]+13,p[1]-18],[p[0],p[1]-13]],REDC)}
+const ART={
+saroy(){shadow(.2,.3,2.8,2.8,.5);box(.1,.1,2.9,2.9,0,5,SAND);box(.35,.35,2.6,2.5,5,34,CLAY);
+ for(const[u,v]of[[.45,.45],[2.5,.45]])turret(u,v);
+ cyl(1.45,1.35,.72,34,46,SAND);band(1.45,1.35,.725,38,5,LAP);dome(1.45,1.35,.72,46,TURQ,1.05);
+ for(const u of[.62,2.3])arch(0,u,.34,2.5,7,20,"#7b4a3a");for(const v of[.8,1.4,2])arch(1,v,.34,2.6,7,20,"#64394a");
+ box(.95,2.3,2,2.72,5,50,SAND);poly([P(1.0,2.72,7),P(1.95,2.72,7),P(1.95,2.72,47),P(1,2.72,47)],LAP);arch(0,1.475,.78,2.72,6,38,TURQ);arch(0,1.475,.6,2.72,5,30,"#17474f");arch(0,1.475,.26,2.72,5,17,"#f3c74d");
+ for(const[u,v]of[[.45,2.45],[2.55,2.45]])turret(u,v)},
+uy(q){const l=q>=4,v=q%4,c=[CLAY,SAND,"#d69c69","#e6bd88"][v],h=l?34:19;shadow(.14,.14,.86,.86,.3);box(.12,.12,.88,.88,0,h,c);beams(.12,.88,.88,h-3);
+ arch(0,.36,.2,.88,0,13,[LAP,"#7a4a2c",TURQ,REDC][v]);poly([P(.6,.88,7),P(.76,.88,7),P(.76,.88,13),P(.6,.88,13)],"#5c3a3a");arch(1,.5,.18,.88,5,9,"#5c3a4a");
+ if(l){for(const u of[.3,.6])arch(0,u+.05,.16,.88,20,9,"#5c3a3a");arch(1,.5,.5,.88,19,11,WOODC)}
+ if(v==1)dome(.5,.5,.25,h,win?SNOW:lt(c,.2),.9);else if(v==2)box(.2,.2,.5,.5,h,h+8,c);else if(v==3){for(const[a,b]of[[.3,.4],[.5,.35],[.45,.6]])dot(P(a,b,h+2),3,"#ef8f33")}else awn(.2,.25,.7,.7,h+6,REDC)},
+wood(){shadow(.1,.1,.6,.7);box(.1,.1,.62,.66,0,14,"#a87244");poly([P(.04,.7,13),P(.68,.7,13),P(.68,.38,25),P(.04,.38,25)],win?SNOW:"#7a4f31");poly([P(.68,.7,13),P(.68,.05,13),P(.68,.38,25)],"#8d5c36");arch(0,.34,.2,.66,0,10,"#4c3030");for(const[a,h]of[[.72,3],[.84,3],[.78,8]]){const p=P(a,.92,h);line(p,P(a,.35,h),"#8d5c36",6);dot(p,3,"#eac794")}},
+stone(){shadow(.3,.2,.9,.9);for(const[u,v,s,h]of[[.3,.3,.22,16],[.68,.3,.2,10],[.3,.72,.18,8]])box(u-s,v-s,u+s,v+s,0,h,"#a9b3b0");line(P(.62,.85),P(.62,.85,34),WOODC,2.5);line(P(.62,.85,34),P(.2,.6,30),WOODC,2.5);line(P(.2,.6,30),P(.2,.6,17),"#4c3030",1);box(.7,.7,.92,.92,0,7,"#c6cfcc")},
+brick(){shadow(.2,.2,.8,.8);box(.1,.1,.9,.9,0,4,"#c98255");cyl(.42,.42,.3,4,18,"#c46f48");dome(.42,.42,.3,18,"#c46f48",1);arch(0,.4,.22,.76,2,12,"#3a2338");dot(P(.4,.76,5),2.6,"#ffb347");for(let i=0;i<3;i++)box(.68,.3+i*.2,.88,.44+i*.2,4,10,"#dd8558")},
+ombor(){shadow(.2,.2,1.8,1.8);box(.15,.15,1.85,1.6,0,28,SAND);beams(.15,1.85,1.6,25);for(const u of[.5,1,1.5])arch(0,u,.34,1.6,0,20,WOODC);for(const v of[.5,1.1])arch(1,v,.3,1.85,4,16,"#7a4f31");for(const u of[.6,1.4])dome(u,.85,.36,28,win?SNOW:CLAY,.8);for(const[u,v]of[[.3,1.8],[.5,1.85],[1.6,1.8]]){dot(P(u,v,4),5,"#e4cf9f");dot(P(u,v,9),1.6,WOODC)}},
+wheat(q){plot("#b78350");for(let r=.15;r<1.95;r+=.22){if(win)continue;for(let u=.12;u<1.92;u+=.1){const p=P(u,r),h=[2,6,11,14][q],c=["#8fa640","#8fb544","#c6bd45","#eebb3a"][q];line(p,[p[0]+1,p[1]-h],c,1.5);if(q==3)dot([p[0]+1,p[1]-h],1.4,"#fbd767")}}},
+paxta(q){plot("#a9774d");for(let r=.2;r<1.9;r+=.28){if(win)continue;for(let u=.16;u<1.9;u+=.2){const p=P(u,r);dot([p[0],p[1]-3],[1.6,3,4,4][q],"#5f8f45");if(q>1)for(const[a,b]of[[-2,-5],[2,-4],[0,-8]])if(q==3||a>0)dot([p[0]+a,p[1]+b],2,"#fff")}}},
+bog(q){plot("#9fb35c");const c=[(win?"":"#7fae4c"),"#6ba044","#6ba044","#79a144"][q];for(const[u,v]of[[.4,.4],[1.1,.35],[1.6,.5],[.4,1.1],[1.05,1.05],[1.6,1.2],[.5,1.65],[1.2,1.7]]){tree(u,v,.8,win?"":q==0?"#f2b9c5":c);if(q==3&&!win)for(const[a,b]of[[-5,-17],[3,-12],[2,-21],[-1,-13]]){const p=P(u,v);dot([p[0]+a,p[1]+b],1.8,"#ff9a3c")}}},
+tut(q){plot("#a6ad63");for(const[u,v]of[[.35,.4],[.35,1],[.35,1.6],[1,1.7],[1.65,1.7]])tree(u,v,.75,win?"":"#4c8a4a");box(.8,.3,1.75,1.1,0,18,SAND);poly([P(.74,1.14,17),P(1.82,1.14,17),P(1.82,.7,28),P(.74,.7,28)],win?SNOW:"#b98a4e");poly([P(1.82,1.14,17),P(1.82,.26,17),P(1.82,.7,28)],"#c99a5c");arch(0,1.05,.2,1.1,0,12,LAP);for(let i=0;i<=q;i++)dot(P(1.3+i*.12,1.2,3),2.6,"#fff8df")},
+sigir(){plot("#b5b867");box(.15,.15,1.2,.75,0,18,"#b87c4b");poly([P(.1,.8,17),P(1.26,.8,17),P(1.26,.45,30),P(.1,.45,30)],win?SNOW:"#8c4a3a");poly([P(1.26,.8,17),P(1.26,.1,17),P(1.26,.45,30)],"#9c6840");arch(0,.65,.4,.75,0,14,"#4c3030");fence();box(1.45,.3,1.75,.6,0,9,"#e0b94c");box(.3,1.6,.85,1.75,0,4,WOODC,TURQ)},
+novvoy(){shadow(.12,.12,.88,.7);box(.1,.1,.9,.62,0,21,"#e6bd88");beams(.1,.9,.62,18);arch(0,.3,.2,.62,0,14,"#7a4a2c");awn(.48,.62,.9,.86,14,REDC);dome(.7,.36,.17,21,CLAY,1);cyl(.3,.82,.14,0,10,"#b9683f");dot(P(.3,.82,10),4,"#ff9a3c");for(const u of[.58,.7,.82])dot(P(u,.78,8),3,"#f0b867")},
+toquv(){shadow(.1,.1,.9,.9);box(.1,.1,.9,.8,0,22,SAND);beams(.1,.9,.8,19);arch(0,.28,.2,.8,0,14,TURQ);["#4c8fc4","#f3c74d",REDC].forEach((c,i)=>poly([P(.46+i*.14,.82,18),P(.57+i*.14,.82,18),P(.57+i*.14,.82,3),P(.46+i*.14,.82,3)],c));box(.2,.2,.55,.55,22,28,"#fff6e4")},
+atlas(){shadow(.1,.1,.9,.9);box(.1,.1,.9,.9,0,26,"#e6bd88");band(.5,.5,0,0,0,TURQ);poly([P(.1,.9,21),P(.9,.9,21),P(.9,.9,25),P(.1,.9,25)],LAP);arch(0,.5,.34,.9,0,18,TURQ);arch(0,.5,.2,.9,0,13,"#17474f");for(const u of[.2,.8])poly([P(u-.07,.91,19),P(u+.07,.91,19),P(u+.07,.91,4),P(u-.07,.91,4)],u<.5?REDC:"#f3c74d");dome(.5,.5,.3,26,REDC)},
+iron(){shadow(.2,.2,.9,.8);for(const[u,v,s,h]of[[.35,.3,.28,24],[.74,.35,.2,14]])box(u-s,v-s,u+s,v+s,0,h,"#a5705c");arch(0,.35,.34,.58,0,17,"#2b1c28");line(P(.18,.6),P(.18,.6,15),WOODC,2.4);line(P(.52,.6),P(.52,.6,15),WOODC,2.4);line(P(.18,.6,15),P(.52,.6,15),WOODC,2.4);box(.55,.7,.85,.9,2,8,"#6f7f8c","#a5705c")},
+temir(){shadow(.1,.1,.9,.7);box(.1,.1,.75,.7,0,20,"#b98f74");arch(0,.4,.4,.7,0,15,"#3a2338");dot(P(.4,.7,4),4.5,"#ff8a2c");dot(P(.4,.7,4),2.2,"#ffe08a");box(.14,.14,.34,.34,20,38,"#9a6a58");box(.74,.76,.92,.88,0,8,"#59656e")},
+bozor(){plot(win?"#dfe5e2":"#e5c48c");for(const[a,b,c]of[[.15,.2,REDC],[1.1,.2,"#2f7fb0"],[.15,1.1,"#e59a2c"],[1.1,1.1,TURQ]]){shadow(a,b,a+.7,b+.6,.2);box(a+.05,b+.3,a+.65,b+.55,0,7,WOODC);[["#ef8f33"],["#c22f49"],["#7fae4c"],["#f0c143"]].forEach((q,i)=>dot(P(a+.14+i*.14,b+.45,9),3,q[0]));awn(a,b+.05,a+.7,b+.6,20,c)}},
+karvon(){shadow(.1,.1,1.9,1.9);box(.08,.08,1.92,1.92,0,24,CLAY,0);poly([P(.4,.4,24),P(1.6,.4,24),P(1.6,1.6,24),P(.4,1.6,24)],"#b98457");poly([P(.4,.4,24),P(1.6,.4,24),P(1.6,.4,12),P(.4,.4,12)],"#cf9a66");for(const u of[.6,.95,1.3])arch(0,u,.22,.4,11,11,"#5c3a3a");if(win)poly([P(.08,.08,24.5),P(1.92,.08,24.5),P(1.92,.38,24.5),P(.08,.38,24.5)],SNOW);
+ for(const u of[.35,1.6])arch(0,u,.28,1.92,3,15,"#7a4a3a");for(const v of[.4,.95,1.5])arch(1,v,.3,1.92,3,15,"#64394a");box(.66,1.7,1.3,1.98,0,36,SAND);arch(0,.98,.48,1.98,0,30,LAP);arch(0,.98,.34,1.98,0,23,"#3a2a38");for(const[u,v]of[[.12,1.88],[1.88,1.88],[1.88,.12]]){cyl(u,v,.13,0,34,SAND);dome(u,v,.13,34,TURQ)}},
+quduq(){cyl(.5,.5,.28,0,9,"#b9c0ba");const[x,y]=P(.5,.5,9);g.fillStyle="#1d7f93";g.beginPath();g.ellipse(x,y,9,4.5,0,0,7);g.fill();line(P(.2,.6),P(.2,.6,28),WOODC,2.5);line(P(.8,.4),P(.8,.4,28),WOODC,2.5);poly([P(.1,.8,26),P(.9,.6,26),P(.86,.4,35),P(.14,.5,35)],win?SNOW:"#b9683f");line(P(.5,.5,30),P(.5,.5,14),"#4c3030",1);},
+sardoba(){shadow(.1,.1,.9,.9);cyl(.48,.48,.44,0,9,SAND);dome(.48,.48,.43,9,"#d8a670",.95);box(.34,.72,.62,.98,0,18,CLAY);arch(0,.48,.18,.98,0,13,"#1d7f93")},
+choy(){shadow(.1,.1,.9,.9);box(.1,.1,.9,.45,0,20,"#e6bd88");arch(0,.3,.16,.45,0,13,LAP);arch(0,.68,.16,.45,0,13,LAP);box(.14,.5,.88,.88,0,5,WOODC,REDC);box(.4,.6,.62,.76,5,8,"#8d5c36","#fff6e4");dot(P(.5,.68,10),2.4,LAP);for(const u of[.14,.5,.88])line(P(u,.9),P(u,.9,24),"#6d4326",2);poly([P(.06,.96,23),P(.96,.96,23),P(.96,.4,27),P(.06,.4,27)],win?SNOW:TURQ);},
+hammom(){shadow(.1,.1,.9,.9);box(.08,.08,.92,.92,0,13,SAND);arch(0,.5,.24,.92,0,12,LAP);for(const[u,v,r]of[[.3,.3,.17],[.72,.32,.15],[.3,.74,.14],[.62,.64,.22]])dome(u,v,r,13,win?SNOW:"#8fc7c0",.85)},
+gul(){poly([P(.06,.06),P(.94,.06),P(.94,.94),P(.06,.94)],win?"#dfe5e2":"#8fb24d",SAND);box(.36,.36,.64,.64,0,5,SAND,"#36a6ba");if(!win)[[.2,.2],[.45,.18],[.78,.22],[.2,.5],[.82,.52],[.2,.8],[.5,.8],[.8,.8],[.32,.66],[.66,.3]].forEach(([u,v],i)=>{dot(P(u,v,3),3,"#5f8f45");dot(P(u,v,6),2.6,[REDC,"#ffd04d","#f58fb0","#fff"][i%4])})},
+rasad(){shadow(.2,.2,1.8,1.8);box(.15,.15,1.85,1.85,0,6,SAND);cyl(1,1,.72,6,40,CLAY);band(1,1,.725,12,5,TURQ);band(1,1,.725,32,6,LAP);for(const u of[.72,1.02,1.3]){const p=P(u,1.5+(u==1.02?.1:0),13);g.fillStyle="#64394a";g.fillRect(p[0]-3,p[1]-14,6,14)}arch(0,1.15,.3,1.7,0,0,TURQ);dome(1,1,.62,40,LAP,.75);poly([P(.8,1.3,46),P(.95,1.3,46),P(1,1,72),P(.9,1,72)],"#14302f");line(P(.9,1.2,56),P(.35,1.2,72),"#f3c74d",4)},
+minora(){shadow(.25,.25,.75,.75,.6);box(.2,.2,.8,.8,0,6,"#b9c0ba");cyl(.5,.5,.24,6,50,CLAY);band(.5,.5,.245,22,5,TURQ);arch(0,.5,.16,.72,4,14,"#5c3a3a");cyl(.5,.5,.32,50,54,WOODC);for(const[u,v]of[[.25,.6],[.6,.75],[.75,.4]])line(P(u,v,54),P(u,v,66),"#6d4326",2);dome(.5,.5,.33,66,REDC,.7)},
+qorgon(){shadow(.1,.1,1.9,1.9);box(.15,.15,1.85,1.85,0,27,"#cfa274",0);poly([P(.4,.4,27),P(1.6,.4,27),P(1.6,1.6,27),P(.4,1.6,27)],"#a87c56");for(let u=.25;u<1.85;u+=.26){box(u,1.75,u+.13,1.85,27,32,"#cfa274");box(1.75,u,1.85,u+.13,27,32,"#cfa274")}arch(0,1,.4,1.85,0,20,"#4c3030");for(const[u,v]of[[.2,.2],[1.8,.2],[.2,1.8],[1.8,1.8]]){cyl(u,v,.22,0,38,"#dcb180");band(u,v,.225,30,4,REDC)}const p=P(1,1,27);line(p,[p[0],p[1]-32],WOODC,2);poly([[p[0],p[1]-32],[p[0]+18,p[1]-27],[p[0],p[1]-20]],REDC)}};
+const SP={};
+function sprite(k,q=0,sea=0){const w=sea==3,id=k+q+w;if(SP[id])return SP[id];const s=B[k].s,c=document.createElement("canvas");c.width=(s*64+40)*K;c.height=(s*32+HD+8)*K;g=c.getContext("2d");g.scale(K,K);S=s;win=w;g.lineCap="round";ART[k](q);win=false;return SP[id]=c}
+function treeSp(q,sea){const id="T"+q+sea;if(SP[id])return SP[id];const c=document.createElement("canvas");c.width=104*K;c.height=(HD+40)*K;g=c.getContext("2d");g.scale(K,K);S=1;win=sea==3;const cs=[["#7fae4c","#5f9a4a","#6f9a3f"],["#5f8f45","#4c8a4a","#7a9440"],["#d99434","#c4602f","#b99a38"],["","#4f7f63",""]][sea];
+ if(q==1){const[x,y]=P(.5,.5);g.fillStyle="#3a233830";g.beginPath();g.ellipse(x+6,y,10,4,0,0,7);g.fill();line([x,y],[x,y-10],"#7a4f31",3);const c=cs[1];const gr=g.createLinearGradient(x-7,0,x+7,0);gr.addColorStop(0,lt(c,.25));gr.addColorStop(1,dk(c,.35));g.fillStyle=gr;g.beginPath();g.moveTo(x-6,y-7);g.bezierCurveTo(x-10,y-25,x-3,y-40,x,y-46);g.bezierCurveTo(x+3,y-40,x+10,y-25,x+6,y-7);g.fill();if(win){g.fillStyle=SNOW;g.beginPath();g.ellipse(x-1,y-38,3,7,0,0,7);g.fill()}}
+ else if(q==3){const[x,y]=P(.5,.5);dot([x,y-2],3,"#8d5c36");dot([x,y-3.5],2.4,"#eac794")}
+ else tree(.5,.5,q?1.1:.95,cs[q]);win=false;return SP[id]=c}
+function rockSp(q,ore,sea){const id="R"+q+ore+(sea==3);if(SP[id])return SP[id];const c=document.createElement("canvas");c.width=104*K;c.height=(HD+40)*K;g=c.getContext("2d");g.scale(K,K);S=1;win=sea==3;const col=ore?"#a5654e":"#a3aca6",H=[38,28,48][q];
+ const a=P(0,.95),b=P(.95,1),d=P(1,.05),e=P(.1,.1),t=P(.42,.42,H),t2=P(.75,.5,H*.6);
+ poly([a,b,t2,t],col);poly([b,d,t2],dk(col,.35));poly([t2,d,e,t],dk(col,.2));poly([a,t,e],lt(col,.35));poly([a,P(.5,1,H*.28),t],lt(col,.18));if(win)poly([t,P(.2,.6,H*.55),P(.45,.75,H*.6),t2],SNOW);if(ore)for(const[u,h]of[[.3,8],[.6,12],[.5,20]])dot(P(u,.9,h),2.3,"#ef9a5c");win=false;return SP[id]=c}
+/* ---------- world ---------- */
+const N=32,ix=(x,y)=>y*N+x,ok=(x,y)=>x>=0&&y>=0&&x<N&&y<N,SD=24,YD=96;
+let G=null,occ=[],rd=[],wet=[],irr=[],U=[],fx=[],terrDirty=true,speed=1,lastDay=-1;
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const season=()=>Math.floor(G.t/SD)%4,year=()=>1+Math.floor(G.t/YD);
+const rat=o=>Object.entries(o);
+function newGame(peace,seed=Math.random()*1e9|0){const r=rnd(seed),T0=Array(N*N).fill(0),tr=Array(N*N).fill(0),ph=r()*6;
+ const ry=x=>Math.round(9+2.6*Math.sin(x/4.6+ph)+1.1*Math.sin(x/2.1+ph));
+ for(let x=0;x<N;x++){const a=ry(x),b=ry(Math.max(0,x-1));for(let y=Math.min(a,b);y<=Math.max(a,b)+1;y++)T0[ix(x,y)]=1}
+ const blob=(cx,cy,n,v)=>{for(let i=0;i<n;i++){const x=Math.round(cx+(r()+r()-1)*3.2),y=Math.round(cy+(r()+r()-1)*3.2);if(ok(x,y)&&T0[ix(x,y)]==0)T0[ix(x,y)]=v}};
+ blob(4,24,26,2);blob(27,19,14,2);blob(6,3,18,2);blob(26,27,14,3);blob(24,2,10,3);
+ for(let c=0;c<15;c++){const cx=r()*N,cy=r()*N;for(let i=0;i<17;i++){const x=Math.round(cx+(r()+r()-1)*4),y=Math.round(cy+(r()+r()-1)*4);if(ok(x,y)&&!T0[ix(x,y)]&&(Math.abs(x-15)>3||Math.abs(y-19)>3))tr[ix(x,y)]=1}}
+ for(const[x,y]of[[8,18],[9,19],[8,20],[9,21],[10,20],[7,19],[8,22],[10,22],[7,21]])if(!T0[ix(x,y)])tr[ix(x,y)]=1;
+ for(let y=16;y<24;y++)for(let x=11;x<22;x++){T0[ix(x,y)]=0;tr[ix(x,y)]=0}
+ G={v:1,seed,peace,t:2,res:{tanga:260,wood:80,stone:45,brick:20,bread:60,milk:0,fruit:20,wheat:15,hide:0,cotton:0,cloth:0,cocoon:0,atlas:0,iron:0,arms:0},pop:7,mood:60,tax:1,sci:0,tech:{},q:0,terr:T0,ov:Array(N*N).fill(0),tree:tr,b:[],id:1,pr:Object.fromEntries(GOODS.map(k=>[k,1])),made:{},sent:0,exp:[],offers:[],offEnd:0,guards:[],raiders:[],raidAt:100,raidN:0,warned:0,drought:0,storm:0,grow:0,fed:1,why:{}};
+ const put=(k,x,y)=>G.b.push({id:G.id++,k,x,y,pg:0,q:(x*7+y*3)%4});
+ put("saroy",14,17);put("uy",12,18);put("uy",18,21);put("wood",11,21);
+ for(let x=11;x<20;x++)G.ov[ix(x,20)]|=1;for(const y of[18,19])G.ov[ix(13,y)]|=1;
+ U=[];fx=[];recalc()}
+const cap=()=>120+100*G.b.filter(b=>b.k=="ombor"&&b.on).length+(G.tech.omb?150:0);
+function cells(b){const s=B[b.k].s,a=[];for(let y=0;y<s;y++)for(let x=0;x<s;x++)a.push([b.x+x,b.y+y]);return a}
+function around(x,y,s){const a=[];for(let i=0;i<s;i++)a.push([x+i,y-1],[x+i,y+s],[x-1,y+i],[x+s,y+i]);return a.filter(p=>ok(...p))}
+const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+function flood(src,pass){const d=Array(N*N).fill(-1),q=[...src];q.forEach(i=>d[i]=0);for(let h=0;h<q.length;h++){const i=q[h],x=i%N,y=i/N|0;for(const[a,b]of N4)if(ok(x+a,y+b)){const j=ix(x+a,y+b);if(d[j]<0&&pass(j)){d[j]=d[i]+1;q.push(j)}}}return d}
+const dist=(a,b)=>Math.max(Math.abs(a.x+B[a.k].s/2-b.x-B[b.k].s/2),Math.abs(a.y+B[a.k].s/2-b.y-B[b.k].s/2));
+function nearOK(k,x,y){const D=B[k];if(!D.near)return true;const r=D.near=="wet"?1:D.r;for(let j=y-r;j<y+D.s+r;j++)for(let i=x-r;i<x+D.s+r;i++)if(ok(i,j)){const c=ix(i,j),t=G.terr[c];if(D.near=="tree"?G.tree[c]>0:D.near=="rock"?t==2:D.near=="ore"?t==3:D.near=="water"?t==1:t==1||wet[c])return true}return false}
+function recalc(){occ=Array(N*N).fill(null);for(const b of G.b)for(const[x,y]of cells(b))occ[ix(x,y)]=b;
+ const s=G.b[0];rd=flood(around(s.x,s.y,3).map(p=>ix(...p)).filter(i=>G.ov[i]&1),i=>G.ov[i]&1);
+ const riv=[];G.terr.forEach((t,i)=>t==1&&riv.push(i));const w=flood(riv,i=>G.ov[i]&2);wet=w.map((d,i)=>d>=0&&G.terr[i]!=1);
+ irr=Array(N*N).fill(false);const r=G.tech.chigir?3:2;w.forEach((d,i)=>{if(d<0)return;const x=i%N,y=i/N|0;for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++)if(ok(x+k,y+j))irr[ix(x+k,y+j)]=true});
+ const cov=(h,k)=>G.b.some(b=>b.k==k&&b.on&&(b.wr??1)>.4&&dist(h,b)<=B[k].r);
+ for(const b of G.b){const S0=B[b.k].s;b.on=b.k=="saroy"||around(b.x,b.y,S0).some(([x,y])=>rd[ix(x,y)]>=0||occ[ix(x,y)]==s);b.ir=cells(b).filter(([x,y])=>irr[ix(x,y)]).length/(S0*S0);b.near=nearOK(b.k,b.x,b.y)}
+ for(const b of G.b){if(b.k=="uy")b.cov=["quduq","choy","hammom","gul"].map(k=>cov(b,k));if(B[b.k].field)b.sar=G.b.some(c=>c.k=="sardoba"&&c.on&&dist(b,c)<=6)}
+ jobs();terrDirty=true}
+function jobs(){let f=G.pop;const o=G.b.filter(b=>B[b.k].w).sort((a,b)=>(b.pri|0)-(a.pri|0)||((ORDER.indexOf(a.k)+99)%99)-((ORDER.indexOf(b.k)+99)%99)||a.id-b.id);let need=0;for(const b of o){const w=b.on&&!b.off?B[b.k].w:0;need+=w;const n=Math.min(w,f);b.wk=n;b.wr=n/B[b.k].w;f-=n}G.free=f;G.need=need;G.beds=G.b.reduce((a,b)=>a+(b.k=="uy"?(b.l?8:4):0),4)}
+const has=c=>rat(c).every(([k,v])=>G.res[k]>=v);
+function pay(c){for(const[k,v]of rat(c))G.res[k]-=v}
+function gain(c,m=1){for(const[k,v]of rat(c)){G.res[k]+=v*m;if(k!="tanga"){G.made[k]=(G.made[k]||0)+v*m;G.res[k]=Math.min(G.res[k],cap())}}}
+const rate=b=>{const t=G.tech,k=b.k;let m=b.wr*(.65+G.mood/170);if(k=="wood"&&t.bolta)m*=1.4;if((k=="stone"||k=="brick"||k=="iron")&&t.tosh)m*=1.35;if(k=="atlas"&&t.naqsh)m*=1.5;if(G.storm>0)m*=.5;if(b.fire)m=0;
+ if(B[k].field){if(season()==3)return 0;m*=.35+.65*b.ir;if(G.drought>0&&!b.sar)m*=.3}return m};
+function status(b){const D=B[b.k];if(b.fire)return["Yonmoqda!","Горит!"];if(b.off)return["To'xtatilgan","Остановлено"];if(b.k=="uy")return b.on?["Yashashmoqda","Заселён"]:["Yo'lga ulanmagan","Нет дороги"];if(!b.on&&D.w)return["Saroyga yo'l yo'q","Нет дороги к дворцу"];if(D.near&&!b.near)return["Atrofda xomashyo yo'q","Рядом нет сырья"];if(D.w&&!b.wk)return["Ishchi yetishmaydi","Не хватает рабочих"];if(D.field&&season()==3)return["Qishki tin","Зимний отдых"];if(D.in&&!b.run&&!has(D.in))return["Xomashyo kutmoqda","Ждёт сырьё"];if(D.out&&!b.run&&rat(D.out).every(([k])=>G.res[k]>=cap()))return["Ombor to'la","Склад полон"];if(D.field&&b.ir<.5)return["Suv kam, sekin o'sadi","Мало воды, растёт медленно"];return["Ishlamoqda","Работает"]}
+const BADS=["Yonmoqda!","Saroyga yo'l yo'q","Atrofda xomashyo yo'q","Ishchi yetishmaydi","Xomashyo kutmoqda","Yo'lga ulanmagan"];
+function work(b,d){const D=B[b.k];if(!D.p||!b.on||b.off||!b.wk)return;if(D.near&&!b.near)return;
+ if(!b.run){if(rat(D.out).every(([k])=>G.res[k]>=cap()))return;if(D.in){if(!has(D.in))return;pay(D.in)}b.run=1}
+ b.pg+=d*rate(b)/D.p;if(b.pg>=1){b.pg=0;b.run=0;gain(D.out);if(b.k=="sigir"&&G.tech.zot)gain({milk:3});const k=rat(D.out)[0];fx.push({x:b.x+D.s/2,y:b.y+D.s/2,r:k[0],n:k[1],a:0});
+  if(b.k=="wood"){let best,bd=99;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)if(ok(b.x+i,b.y+j)&&G.tree[ix(b.x+i,b.y+j)]==1){const e=Math.abs(i)+Math.abs(j);if(e<bd){bd=e;best=ix(b.x+i,b.y+j)}}if(best!=null&&Math.random()<.4)G.tree[best]=-50;b.near=best!=null}}}
+function ignite(b){if(!b||b.fire||b.k=="saroy"||B[b.k].field||b.k=="quduq"||b.k=="gul")return;b.fire=.01;note(["Yong'in: "+B[b.k].n[0],"Пожар: "+B[b.k].n[1]],1,b);sfx(150,.3)}
+function destroy(b){G.b=G.b.filter(c=>c!=b);if(b.k=="qorgon")G.guards.length=Math.min(G.guards.length,cnt("qorgon")*5);recalc()}
+/* paths */
+const pass=i=>!occ[i]&&(G.ov[i]&1||(G.terr[i]==0));
+function route(sx,sy,b){const d=flood(around(b.x,b.y,B[b.k].s).map(p=>ix(...p)).filter(pass),pass);let i=ix(sx,sy);if(d[i]<0)return null;const p=[[sx,sy]];while(d[i]>0){const x=i%N,y=i/N|0;for(const[a,c]of N4)if(ok(x+a,y+c)&&d[ix(x+a,y+c)]==d[i]-1){i=ix(x+a,y+c);p.push([x+a,y+c]);break}}return p}
+function edgeRoute(b){for(let n=0;n<60;n++){const e=Math.random()*N|0,[x,y]=[[e,N-1],[0,e],[N-1,e]][Math.random()*3|0];if(!pass(ix(x,y)))continue;const p=route(x,y,b);if(p)return p}return null}
+function step(u,m){let p=u.path;while(m>0&&u.i<p.length-1){const[a,b]=p[u.i+1],dx=a-u.x,dy=b-u.y,d=Math.hypot(dx,dy);if(dx-dy)u.f=dx-dy>0?1:-1;if(d<=m){u.x=a;u.y=b;u.i++;m-=d}else{u.x+=dx/d*m;u.y+=dy/d*m;m=0}}return u.i>=p.length-1}
+function walkers(dt){if(U.length<34&&Math.random()<dt*2){const c=G.b.filter(b=>b.on&&b.k!="saroy"&&(b.wk||b.k=="uy"));const b=c[Math.random()*c.length|0];if(b){let s=around(b.x,b.y,B[b.k].s).map(p=>ix(...p)).filter(i=>rd[i]>=0).sort((a,b)=>rd[a]-rd[b])[0];if(s!=null){const p=[[s%N,s/N|0]];let i=s;while(rd[i]>0){const x=i%N,y=i/N|0,n=N4.map(([a,c])=>ok(x+a,y+c)?ix(x+a,y+c):-1).find(j=>j>=0&&rd[j]==rd[i]-1);if(n==null)break;i=n;p.push([i%N,i/N|0])}if(p.length>1)U.push({x:p[0][0],y:p[0][1],i:0,f:1,path:p.concat([...p].reverse().slice(1)),c:["#c22f49","#23609c","#e59a2c","#1f8f86","#7d4a8c"][Math.random()*5|0],r:B[b.k].out?rat(B[b.k].out)[0][0]:0})}}}
+ U=U.filter(u=>!step(u,dt*1.5))}
+function day(){const s=season(),r=G.res,pop=G.pop;
+ /* food */let need=pop*.08;const av=FOOD.filter(k=>r[k]>.01);let left=need;for(let n=0;n<3&&left>.001;n++){const a=FOOD.filter(k=>r[k]>0);if(!a.length)break;const q=left/a.length;for(const k of a){const e=Math.min(q,r[k]);r[k]-=e;left-=e}}
+ const hungry=left>need*.3;let cold=false;if(s==3){const w=pop*(G.tech.sandal?.02:.04);cold=r.wood<w;r.wood=Math.max(0,r.wood-w)}
+ const c=Math.min(r.cloth,pop*.008);const dressed=c>0&&c>=pop*.007;r.cloth-=c;
+ const H=G.b.filter(b=>b.k=="uy"),f=i=>H.length?H.filter(h=>h.cov&&h.cov[i]).length/H.length:0;
+ const w=G.why={base:45,food:hungry?-35:[0,4,12,20][av.length],water:Math.round(f(0)*10),tea:Math.round(f(1)*13),bath:Math.round(f(2)*9),flower:Math.round(f(3)*6),cloth:dressed?8:0,tax:[10,0,-14][G.tax],cold:cold?-20:0,raid:G.raiders.length?-8:0};
+ const tgt=Math.max(0,Math.min(100,rat(w).reduce((a,[,v])=>a+v,0)));G.mood+=(tgt-G.mood)*.12;
+ if(hungry&&lastWarn("h"))note(["Oziq-ovqat tugadi! Odamlar och.","Еда закончилась! Люди голодают."],1);
+ if(cold&&lastWarn("c"))note(["O'tin yo'q, uylar sovuq!","Нет дров, в домах холодно!"],1);
+ r.tanga+=pop*[.06,.12,.2][G.tax]*(.5+G.mood/100)*(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)?1.35:1);
+ jobs();if(pop>G.beds)G.pop--;else if(G.mood>42&&!hungry&&pop<G.beds){G.grow+=.2+G.mood/260;if(G.grow>=1){G.grow=0;G.pop++}}else if(G.mood<28&&pop>4&&Math.random()<.4)G.pop--;
+ for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.5*b.wr*(.6+G.mood/150);
+ for(const k of GOODS){G.pr[k]+=(1-G.pr[k])*.05+(Math.random()-.5)*.03}
+ for(let i=0;i<N*N;i++)if(G.tree[i]<0&&!occ[i]&&!G.ov[i]){if(++G.tree[i]==0)G.tree[i]=1}
+ for(const b of G.b)if(b.k=="wood"&&!b.near)b.near=nearOK(b.k,b.x,b.y);
+ /* disasters */const dd=Math.floor(G.t);if(G.drought>0&&--G.drought<=0)note(["Qurg'oqchilik tugadi","Засуха закончилась"]);if(G.storm>0)G.storm--;
+ if(dd>30){if(s==1&&!G.drought&&Math.random()<.018){G.drought=14;note(["Qurg'oqchilik! Sardoba yonidagi dalalar omon qoladi.","Засуха! Поля рядом с сардобой спасутся."],1)}
+  if(s!=3&&!G.storm&&Math.random()<.007){G.storm=5;note(["Qum bo'roni: ish ikki barobar sekin","Песчаная буря: работа вдвое медленнее"],1)}
+  if(Math.random()<(s==1?.035:.014)*(G.tech.ot?.5:1)){ignite(G.b[Math.random()*G.b.length|0])}}
+ /* caravans */const kv=G.b.find(b=>b.k=="karvon"&&b.on&&b.wk);if(kv&&dd%SD==6)visitor(kv);if(G.offers.length&&G.t>G.offEnd)G.offers=[];
+ /* raids */if(!G.peace){if(!G.warned&&G.t>G.raidAt-8){G.warned=1;note(["Qaroqchilar 8 kunda yetib keladi!","Разбойники будут через 8 дней!"],1);sfx(220,.4)}
+  if(G.t>=G.raidAt){G.raidN++;const n=Math.min(12,1+G.raidN+Math.floor(G.pop/30));for(let i=0;i<n;i++)spawnRaider();G.raidAt=G.t+55+Math.random()*25;G.warned=0;note(["Qaroqchilar hujum qildi!","Нападение разбойников!"],1,G.raiders[0])}}
+ recalcLight();if(dd%2==0)save()}
+let ww={};const lastWarn=k=>{if(G.t-(ww[k]??-99)<10&&G.t>=(ww[k]??0))return false;ww[k]=G.t;return true};
+function recalcLight(){for(const b of G.b)if(b.k=="uy")b.cov=["quduq","choy","hammom","gul"].map(k=>G.b.some(c=>c.k==k&&c.on&&(c.wr??1)>.4&&dist(b,c)<=B[k].r))}
+function visitor(kv){const p=edgeRoute(kv)||[[kv.x,kv.y+2]];U.push({x:p[0][0],y:p[0][1],i:0,f:1,path:p,camel:1,hold:1});const pick=a=>a[Math.random()*a.length|0],o=[];const m=G.tech.yol?1.2:1;
+ for(let i=0;i<3;i++){const a=pick(GOODS),n=pick([10,15,20]);if(i==0){const h=GOODS.slice().sort((x,y)=>G.res[y]*P0[y]-G.res[x]*P0[x])[Math.random()*3|0];o.push({give:{[h]:n},get:{tanga:Math.round(P0[h]*n*1.35*m)}})}else if(i==1)o.push({give:{tanga:Math.round(P0[a]*n*.75/m)},get:{[a]:n}});else{let b=pick(GOODS);while(b==a)b=pick(GOODS);o.push({give:{[b]:n},get:{[a]:Math.max(1,Math.round(P0[b]*n*1.2*m/P0[a]))}})}}
+ G.offers=o;G.offEnd=G.t+14;note(["Karvon keldi! Takliflarni ko'ring.","Пришёл караван! Смотрите предложения."],0,0,"trade");sfx(520,.2)}
+function spawnRaider(){const t=G.b.filter(b=>b.k!="saroy"||G.b.length<3);const b=t[Math.random()*t.length|0],p=edgeRoute(b);if(!p)return;const h=34+G.raidN*4;G.raiders.push({x:p[0][0]+Math.random()*.5,y:p[0][1]+Math.random()*.5,i:0,f:1,path:p,hp:h,m:h,tid:b.id,cd:0})}
+function fight(d){const R0=G.raiders;for(const r of R0){if(r.gone)continue;if(r.back){if(step(r,d*2.2))r.gone=1;continue}if(r.lock>0){r.lock-=d;continue}if(step(r,d*1.7)){const b=G.b.find(b=>b.id==r.tid);const s=Math.min(G.res.tanga*.08,60);G.res.tanga-=s;fx.push({x:r.x,y:r.y,r:"tanga",n:-Math.round(s),a:0});if(b&&Math.random()<.45)ignite(b);r.path=r.path.slice().reverse();r.i=0;r.back=1}}
+ const gm=G.tech.qilich?1.5:1;G.guards.forEach((q,n)=>{let t,bd=1e9;for(const r of R0)if(!r.gone){const e=Math.hypot(r.x-q.x,r.y-q.y);if(e<bd){bd=e;t=r}}
+  if(!t){const f=G.b.filter(b=>b.k=="qorgon")[n/5|0];if(f){const a=f.x+.2+n%5*.4,b=f.y+2.2,e=Math.hypot(a-q.x,b-q.y);if(e>.1){q.x+=(a-q.x)/e*Math.min(e,d*2);q.y+=(b-q.y)/e*Math.min(e,d*2)}}q.hp=Math.min(60*gm,q.hp+d*4);return}
+  if(bd>.7){q.x+=(t.x-q.x)/bd*d*2.5;q.y+=(t.y-q.y)/bd*d*2.5;q.f=(t.x-q.x)-(t.y-q.y)>0?1:-1}else{t.hp-=d*16*gm;t.lock=.2;q.hp-=d*8}});
+ const dead=G.guards.length;G.guards=G.guards.filter(q=>q.hp>0);if(G.guards.length<dead)note(["Navkar halok bo'ldi","Воин погиб"],1);
+ for(const b of G.b)if(b.k=="minora"&&b.wk&&b.on){b.cd=(b.cd||0)-d;if(b.cd<=0){const t=R0.find(r=>!r.gone&&Math.hypot(r.x-b.x,r.y-b.y)<5.5);if(t){b.cd=.45;t.hp-=11*(G.tech.yoy?1.6:1);fx.push({arrow:[b.x+.5,b.y+.5,t],a:0})}}}
+ const n=R0.length;G.raiders=R0.filter(r=>{if(r.hp<=0){G.res.tanga+=12;fx.push({x:r.x,y:r.y,r:"tanga",n:12,a:0});return false}return!r.gone});if(n&&!G.raiders.length)note(["Hujum qaytarildi. Shahar tinch.","Нападение окончено. В городе спокойно."])}
+function sim(d){G.t+=d;for(const b of[...G.b]){work(b,d);if(b.fire){const w=G.b.some(c=>(c.k=="quduq"||c.k=="sardoba")&&dist(b,c)<=5);b.fire+=d*(w?-.12:.1);if(w&&!b.wf){b.wf=1;b.fire=.5}if(b.fire<=0){b.fire=0;b.wf=0;note([B[b.k].n[0]+": yong'in o'chirildi",B[b.k].n[1]+": пожар потушен"])}else if(b.fire>=1){note([B[b.k].n[0]+" yonib ketdi",B[b.k].n[1]+": сгорело"],1);destroy(b)}}}
+ fight(d);for(const e of[...G.exp])if(G.t>=e.end){G.exp=G.exp.filter(x=>x!=e);const c=CITY[e.c];if(e.lost){G.res.tanga+=Math.round(e.m*.25);note([c.n[0]+": karvon talandi, faqat "+Math.round(e.m*.25)+" tanga qaytdi",c.n[1]+": караван ограблен, вернулось "+Math.round(e.m*.25)],1)}else{G.res.tanga+=e.m;note([c.n[0]+" karvoni qaytdi: +"+e.m+" tanga",c.n[1]+": караван вернулся, +"+e.m+" монет"]);sfx(660,.2)}}
+ const n=Math.floor(G.t);if(n!=lastDay){lastDay=n;day();if(n%SD==0){terrDirty=true;note([["Bahor keldi","Наступила весна"],["Yoz keldi. Qurg'oqchilik va yong'indan ehtiyot bo'ling.","Лето. Берегитесь засухи и пожаров."],["Kuz keldi. Qishga o'tin va non g'amlang.","Осень. Запасите дрова и хлеб на зиму."],["Qish keldi. Dalalar dam oladi.","Зима. Поля отдыхают."]][season()])}}}
+function canPlace(k,x,y){const D=B[k];if(D.brush){if(!ok(x,y))return 0;const i=ix(x,y);return!occ[i]&&!(G.ov[i]&D.brush)&&G.terr[i]<2&&!(D.brush==2&&G.terr[i]==1)}
+ for(let j=0;j<D.s;j++)for(let i=0;i<D.s;i++){if(!ok(x+i,y+j))return 0;const c=ix(x+i,y+j);if(occ[c]||G.terr[c]||G.ov[c])return 0}return nearOK(k,x,y)}
+function build(k,x,y){const D=B[k];if(!canPlace(k,x,y)||!has(D.c))return false;pay(D.c);if(D.brush){G.ov[ix(x,y)]|=D.brush;G.tree[ix(x,y)]=0}else{const b={id:G.id++,k,x,y,pg:0,q:(x*7+y*3)%4};G.b.push(b);for(const[i,j]of cells(b))G.tree[ix(i,j)]=0}recalc();return true}
+/* save */
+const KEY="karvon-vodiysi-1";const pack=()=>{const{raiders,...r}=G;return JSON.stringify({...r,raiders:[],res:Object.fromEntries(rat(G.res).map(([k,v])=>[k,+v.toFixed(2)])),b:G.b.map(({id,k,x,y,pg,q,l,off,pri,run,fire})=>({id,k,x,y,pg:+pg.toFixed(3),q,l,off,pri,run,fire})),guards:G.guards.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),hp:q.hp}))})};
+function save(){try{localStorage.setItem(KEY,pack());return true}catch{return false}}
+function load(s){try{const d=JSON.parse(s);if(!d||d.v!=1||d.terr.length!=N*N||!Array.isArray(d.b)||d.b[0].k!="saroy"||d.b.some(b=>!B[b.k]||B[b.k].brush))return false;G=d;U=[];fx=[];lastDay=Math.floor(G.t);ww={};recalc();return true}catch{return false}}
+/* ---------- view ---------- */
+const cv=$("#cv"),cx=cv.getContext("2d");let W=0,H=0,dpr=1,cam={x:0,y:580,z:1},tool=null,gh=null,sel=null,sheet=null,cat=0,playing=false,down=false,mute=false,time=0;
+const RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const iso=(x,y)=>[(x-y)*32,(x+y)*16];
+const toT=(sx,sy)=>{const a=((sx-W/2)/cam.z+cam.x)/32,b=((sy-H/2)/cam.z+cam.y)/16;return[(a+b)/2,(b-a)/2]};
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+const ter=document.createElement("canvas"),TZ=1.5;ter.width=(N*64+8)*TZ;ter.height=(N*32+40)*TZ;const tx=ter.getContext("2d");
+function drawTerr(){terrDirty=false;const s=season(),c=tx;c.setTransform(TZ,0,0,TZ,(N*32+4)*TZ,6*TZ);c.clearRect(-N*32-9,-9,N*64+99,N*32+99);
+ const gr=["#a3bf5f","#bdb862","#cfab5c","#eaf0ef"][s],wt=s==3?"#a5d0da":"#2b9db0",dm=(x,y,a=0)=>{const[p,q]=iso(x,y);c.beginPath();c.moveTo(p,q+a/2);c.lineTo(p+32-a,q+16);c.lineTo(p,q+32-a/2);c.lineTo(p-32+a,q+16);c.closePath()};
+ {c.fillStyle="#b58455";c.beginPath();let a=iso(0,N),b=iso(N,N),d=iso(N,0);c.moveTo(...a);c.lineTo(...b);c.lineTo(b[0],b[1]+22);c.lineTo(a[0],a[1]+22);c.fill();c.fillStyle="#8d5f48";c.beginPath();c.moveTo(...b);c.lineTo(...d);c.lineTo(d[0],d[1]+22);c.lineTo(b[0],b[1]+22);c.fill()}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=ix(x,y),t=G.terr[i],n=((x*73^y*151)*37%100)/100;let nearW=0;if(t!=1)for(const[a,b]of N4)if(ok(x+a,y+b)&&G.terr[ix(x+a,y+b)]==1)nearW=1;
+  const wv=.5+.5*Math.sin(x*.5+1)*Math.cos(y*.42);let col=t==1?wt:nearW?(s==3?"#dfe3dc":"#e5cc91"):mix(gr,s==3?"#d6e3e8":irr[i]?"#7fae4c":"#e0bf7c",irr[i]&&s!=3?.35:wv*.5+n*.08);
+  dm(x,y);c.fillStyle=col;c.fill();c.strokeStyle=col;c.lineWidth=.7;c.stroke();const[p,q]=iso(x,y);
+  if(t==1){c.strokeStyle="#ffffff55";c.lineWidth=1.4;if(n>.45){c.beginPath();c.moveTo(p-12+n*8,q+14);c.quadraticCurveTo(p-2,q+10,p+8,q+15);c.stroke()}if(!ok(x,y+1)||G.terr[ix(x,y+1)]!=1){c.strokeStyle="#ffffff66";c.lineWidth=2;c.beginPath();c.moveTo(p-32,q+16);c.lineTo(p,q+32);c.stroke()}}
+  else if(s!=3&&n>.6&&!G.ov[i]){c.strokeStyle=nearW?"#7d9a48":mix(gr,"#4c7a3a",.45);c.lineWidth=1.2;const a=p-14+n*26-8,b=q+16;c.beginPath();c.moveTo(a-2,b-5);c.lineTo(a,b);c.lineTo(a+3,b-6);c.stroke();if(s==0&&n>.86){c.fillStyle="#d8334a";c.beginPath();c.arc(a+3,b-6,1.8,0,7);c.fill()}}}
+ const link=(x,y,f,w1,col)=>{const[p,q]=iso(x+.5,y+.5);c.strokeStyle=col;c.lineWidth=w1;c.lineCap="round";let any=0;for(const[a,b]of N4){const X=x+a,Y=y+b;if(!ok(X,Y))continue;const j=ix(X,Y);if(G.ov[j]&f||f==2&&G.terr[j]==1||f==1&&occ[j]&&!B[occ[j].k].field){any=1;const[e,h]=iso(x+.5+a*.5,y+.5+b*.5);c.beginPath();c.moveTo(p,q);c.lineTo(e,h);c.stroke()}}if(!any){c.beginPath();c.moveTo(p-.1,q);c.lineTo(p,q);c.stroke()}};
+ const all=f=>{const a=[];G.ov.forEach((v,i)=>v&f&&a.push([i%N,i/N|0,i]));return a};
+ const ca=all(2),ro=all(1);for(const[x,y]of ca)link(x,y,2,17,s==3?"#c9bd9c":"#b98a55");for(const[x,y,i]of ca)link(x,y,2,9,!wet[i]?"#8d6a4a":G.drought>0?"#7fa39a":wt);
+ const rc=s==3?["#b9a78a","#f6f1e3"]:["#b98a55","#f0d7a4"];for(const[x,y,i]of ro){const br=G.terr[i]==1||G.ov[i]&2;if(br){dm(x,y,9);c.fillStyle="#6d4326";c.fill()}}for(const[x,y]of ro)link(x,y,1,21,rc[0]);for(const[x,y,i]of ro){const br=G.terr[i]==1||G.ov[i]&2;link(x,y,1,16,br?"#b07c4a":rc[1])}}
+function person(x,y,c,f,kind,ph){g=cx;const b=RM?0:Math.abs(Math.sin(ph*9))*1.6;g.fillStyle="#3a233833";g.beginPath();g.ellipse(x,y,4,2,0,0,7);g.fill();y-=b;g.fillStyle=c;g.beginPath();g.moveTo(x-3.6,y);g.lineTo(x-2,y-8);g.lineTo(x+2,y-8);g.lineTo(x+3.6,y);g.fill();dot([x,y-10],2.5,"#eebf95");g.fillStyle=kind?"#c9d4d8":"#14302f";g.beginPath();g.arc(x,y-10.8,2.5,Math.PI,0);g.fill();if(kind){line([x+4*f,y+1],[x+4*f,y-17],"#6d4326",1.2);dot([x+4*f,y-18],1.6,"#e8eff0")}}
+function camel(x,y,f,ph){g=cx;g.save();g.translate(x,y);g.scale(f,1);const c="#c48a4c";g.fillStyle="#3a233833";g.beginPath();g.ellipse(0,0,9,3,0,0,7);g.fill();for(const a of[-5,-3,3,5])line([a,-7],[a+(RM?0:Math.sin(ph*8+a)*1.6),0],"#9a6835",1.5);g.fillStyle=c;g.beginPath();g.ellipse(0,-9,7,3.6,0,0,7);g.fill();for(const a of[-3,3]){g.beginPath();g.ellipse(a,-12.5,2.4,3.4,0,0,7);g.fill()}g.strokeStyle=c;g.lineWidth=2.6;g.beginPath();g.moveTo(6,-9);g.quadraticCurveTo(11,-8,11,-16);g.stroke();g.beginPath();g.ellipse(12.6,-16.5,3,1.7,.2,0,7);g.fill();g.fillStyle=REDC;g.fillRect(-2.2,-14,4.4,7);g.fillStyle="#ffd873";g.fillRect(-2.2,-11,4.4,1.4);g.restore()}
+function rider(u,x,y,ph){g=cx;g.save();g.translate(x,y);g.scale(u.f,1);const c="#4b3540";g.fillStyle="#3a233844";g.beginPath();g.ellipse(0,0,9,3,0,0,7);g.fill();for(const a of[-5,-3,4,6])line([a,-6],[a+(RM?0:Math.sin(ph*14+a)*2.4),0],c,1.6);g.fillStyle=c;g.beginPath();g.ellipse(0,-8,7.5,3.4,0,0,7);g.fill();g.beginPath();g.moveTo(4,-9);g.lineTo(8,-17);g.lineTo(12,-14);g.lineTo(8,-6);g.fill();g.fillStyle="#6e2033";g.fillRect(-3,-18,5,9);dot([-.4,-20],2.6,"#e0a97c");g.fillStyle="#1d1620";g.beginPath();g.arc(-.4,-21,2.8,Math.PI,0);g.fill();line([2,-14],[7,-22],"#dfe7ea",1.4);g.restore();cx.fillStyle="#0006";cx.fillRect(x-8,y-29,16,3);cx.fillStyle=REDC;cx.fillRect(x-8,y-29,16*Math.max(0,u.hp/u.m),3)}
+const flakes=Array.from({length:70},()=>[Math.random(),Math.random(),.5+Math.random()]);
+const resImg={};for(const k in IC){const m=new Image;m.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">${IC[k]}</svg>`);resImg[k]=m}
+function draw(){if(!G)return;if(terrDirty)drawTerr();const s=season(),c=cx,z=cam.z*dpr;c.setTransform(dpr,0,0,dpr,0,0);const bg=c.createLinearGradient(0,0,0,H);(s==3?["#c9dde3","#e6edec"]:["#7fbfc0","#e9cf9c"]).forEach((q,i)=>bg.addColorStop(i,q));c.fillStyle=bg;c.fillRect(0,0,W,H);
+ c.setTransform(z,0,0,z,W/2*dpr-cam.x*z,H/2*dpr-cam.y*z);c.drawImage(ter,-N*32-4,-6,ter.width/TZ,ter.height/TZ);
+ if(tool&&B[tool]?.field||tool=="ariq"){c.fillStyle="#1fa3a644";irr.forEach((v,i)=>{if(v&&!G.terr[i]){const[p,q]=iso(i%N,i/N|0);c.beginPath();c.moveTo(p,q);c.lineTo(p+32,q+16);c.lineTo(p,q+32);c.lineTo(p-32,q+16);c.fill()}})}
+ const L=[],vx0=cam.x-W/2/cam.z-80,vx1=cam.x+W/2/cam.z+80,vy0=cam.y-H/2/cam.z-60,vy1=cam.y+H/2/cam.z+110;const vis=(x,y)=>{const[p,q]=iso(x,y);return p>vx0&&p<vx1&&q>vy0&&q<vy1};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!vis(x,y))continue;const i=ix(x,y),t=G.terr[i],h=(x*31+y*17)%7;if(t>1)L.push([x+y+1,()=>{const[p,q]=iso(x,y);c.drawImage(rockSp(h%3,t==3?1:0,s),p-36,q-HD,104,HD+40)}]);else if(G.tree[i]&&!occ[i])L.push([x+y+1,()=>{const[p,q]=iso(x,y);c.drawImage(treeSp(G.tree[i]<0?3:[0,1,2,1,0,1,2][h],s),p-36,q-HD,104,HD+40)}])}
+ for(const b of G.b){const D=B[b.k];if(!vis(b.x+1,b.y+1))continue;L.push([b.x+b.y+D.s-(D.field?.6:0),()=>{const[p,q]=iso(b.x,b.y);const v=b.k=="uy"?b.q+(b.l?4:0):D.field?(s==3?0:Math.min(3,b.pg*4|0)):0;if(b==sel){c.strokeStyle="#fff";c.lineWidth=3;c.beginPath();c.moveTo(p,q);c.lineTo(p+D.s*32,q+D.s*16);c.lineTo(p,q+D.s*32);c.lineTo(p-D.s*32,q+D.s*16);c.closePath();c.stroke()}
+  c.drawImage(sprite(b.k,v,s),p-D.s*32-4,q-HD,D.s*64+40,D.s*32+HD+8);g=c;
+  if(b.k=="sigir")for(let i=0;i<3;i++){const t=RM?0:Math.sin(time*.18+i*2.1+b.id),[e,f]=iso(b.x+1+t*.35+(i-1)*.25,b.y+1.15+i*.26);cowG(e,f,["#a65f38","#54413c","#c58a52"][i],Math.cos(time*.18+i*2.1+b.id)>0?1:-1,.95)}
+  if(!RM&&(b.k=="novvoy"||b.k=="brick"||b.k=="temir"||b.k=="hammom"||s==3&&b.k=="uy")&&(b.wk||b.k=="uy"))for(let i=0;i<3;i++){const t=(time*.4+i/3+b.id*.3)%1;c.globalAlpha=.5*(1-t);dot([p+5+t*9,q-14-t*26-(b.k=="temir"?14:0)],2.5+t*5,"#f5f1ea");c.globalAlpha=1}
+  if(b.fire)for(let i=0;i<6;i++){const t=RM?.4:(time*1.4+i/6)%1,e=p+(i-2.5)*6*D.s,f=q+D.s*16-6-t*28;dot([e,f],6*(1-t)+1.5,i%2?"#ff7a2a":"#ffd04d")}}])}
+ const at=(u,f)=>L.push([u.x+u.y+1.02,()=>{const[p,q]=iso(u.x+.5,u.y+.5);f(p,q)}]);
+ U.forEach((u,n)=>{if(!u.camel)at(u,(p,q)=>{person(p,q,u.c,u.f,0,time+n);if(u.r&&u.i<u.path.length/2)c.drawImage(resImg[u.r],p-5,q-23,10,10)});else for(let k=0;k<4;k++){const i=Math.max(0,u.i-k),a=u.path[i],v=k?{x:a[0],y:a[1]}:u;at(v,(p,q)=>camel(p,q,u.f,u.i<u.path.length-1?time+k:0))}});
+ G.guards.forEach((u,n)=>at(u,(p,q)=>person(p,q,"#23609c",u.f||1,1,G.raiders.length?time+n:0)));G.raiders.forEach((u,n)=>at(u,(p,q)=>rider(u,p,q,time+n)));
+ L.sort((a,b)=>a[0]-b[0]);for(const l of L)l[1]();
+ if(playing)for(const b of G.b){if(!vis(b.x,b.y))continue;const st=status(b);if(BADS.includes(st[0])){const D=B[b.k],[p,q]=iso(b.x+D.s/2,b.y+D.s/2),y=q-34-D.s*8+(RM?0:Math.sin(time*3)*2);g=c;dot([p,y],9,"#fff");dot([p,y],7.5,REDC);c.fillStyle="#fff";c.fillRect(p-1.2,y-5,2.4,6);c.fillRect(p-1.2,y+2.4,2.4,2.4)}}
+ const ring=(x,y,s,r)=>{c.strokeStyle="#fffc";c.setLineDash([8,6]);c.lineWidth=2;const a=[[x-r,y-r],[x+s+r,y-r],[x+s+r,y+s+r],[x-r,y+s+r]].map(p=>iso(...p));c.beginPath();a.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.stroke();c.setLineDash([])};
+ if(sel&&B[sel.k].r)ring(sel.x,sel.y,1,B[sel.k].r);
+ if(gh&&tool&&B[tool]&&!B[tool].brush){const D=B[tool],o=canPlace(tool,gh[0],gh[1])&&has(D.c),[p,q]=iso(...gh);c.fillStyle=o?"#4fc08acc":"#e0405acc";c.beginPath();c.moveTo(p,q);c.lineTo(p+D.s*32,q+D.s*16);c.lineTo(p,q+D.s*32);c.lineTo(p-D.s*32,q+D.s*16);c.fill();c.globalAlpha=.85;c.drawImage(sprite(tool,D.field?2:0,s),p-D.s*32-4,q-HD,D.s*64+40,D.s*32+HD+8);c.globalAlpha=1;if(D.r)ring(gh[0],gh[1],D.s,D.r)}
+ for(const f of fx){if(f.arrow){const[a,b,t]=f.arrow,k=Math.min(1,f.a*4),[p,q]=iso(a,b),[e,h]=iso(t.x+.5,t.y+.5),X=p+(e-p)*k,Y=q-60+(h-8-q+60)*k;g=c;line([X,Y],[X-(e-p)*.06,Y-(h-q+52)*.06],"#3a2338",2);continue}const[p,q]=iso(f.x,f.y),y=q-30-f.a*26;c.globalAlpha=Math.max(0,1-f.a/1.4);c.drawImage(resImg[f.r],p-15,y-8,16,16);c.font="700 13px 'Golos Text',sans-serif";c.lineWidth=3;c.strokeStyle="#fff";const t=(f.n>0?"+":"")+f.n;c.strokeText(t,p+3,y+5);c.fillStyle="#14302f";c.fillText(t,p+3,y+5);c.globalAlpha=1}
+ c.setTransform(dpr,0,0,dpr,0,0);if(s==3&&!RM){c.fillStyle="#fff";for(const f of flakes){const y=(f[1]+time*.05*f[2])%1*H,x=((f[0]+Math.sin(time*.4+f[1]*9)*.02)*W);c.beginPath();c.arc(x,y,1.4*f[2]+.6,0,7);c.fill()}}
+ if(G.drought>0){c.fillStyle="#f08a2c20";c.fillRect(0,0,W,H)}if(G.storm>0){c.fillStyle="#d9a65a66";c.fillRect(0,0,W,H);if(!RM){c.strokeStyle="#f3d9a388";c.lineWidth=2;for(const f of flakes){const x=(f[0]+time*.6*f[2])%1*W,y=f[1]*H;c.beginPath();c.moveTo(x,y);c.lineTo(x+40,y+5);c.stroke()}}}}
+/* ---------- audio ---------- */
+let ac;function sfx(f,d=.08){if(mute||!playing)return;try{ac=ac||new AudioContext;const o=ac.createOscillator(),q=ac.createGain();o.type="triangle";o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*1.5,ac.currentTime+d);q.gain.value=.07;q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.1);o.connect(q).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.12)}catch{}}
+/* ---------- interface ---------- */
+let notes=[],nid=1;function note(t,bad,at,open){notes=notes.filter(n=>n.t[0]!=t[0]).slice(-2);notes.push({t,bad,at,open,id:nid++,e:performance.now()+6500});toasts()}
+function toasts(){$("#toast").innerHTML=playing?notes.map(n=>`<button data-a="note" data-v="${n.id}" class="${n.bad?"bad":""}">${T(n.t)}</button>`).join(""):""}
+const fl=v=>Math.floor(v+1e-6),cost=c=>`<span class="cost">${rat(c).map(([k,v])=>`<span class="${G.res[k]<v?"lack":""}" title="${T(R[k])}">${I(k)}${v}</span>`).join("")}</span>`;
+const plain=c=>`<span class="cost" style="justify-content:flex-start">${rat(c).map(([k,v])=>`<span>${I(k)}${v} ${T(R[k])}</span>`).join("")}</span>`;
+const set=(e,h)=>{e=$(e);if(e._h!==h){e._h=h;e.innerHTML=h}};
+const ru=(a,b)=>lang?b:a;
+function hud(){const s=season();set("#dt",`${T(SEA[s])}, ${ru(year()+"-yil",year()+"-й год")}${G.drought>0?" · "+ru("qurg'oqchilik","засуха"):""}`);$("#dp").style.width=(G.t%SD)/SD*100+"%";
+ set("#hp",I("pop")+G.pop+"/"+G.beds);set("#hm",I("mood")+Math.round(G.mood));set("#hg",I("tanga")+fl(G.res.tanga));const m=cap();
+ set("#res",GOODS.map(k=>`<span class="${G.res[k]>=m?"full":G.res[k]<1?"zero":""}">${I(k)}${T(R[k])} ${fl(G.res[k])}</span>`).join(""));
+ set("#side",`<button data-a="spd" data-v="0" class="${speed?"":"on"}" aria-label="${ru("Pauza","Пауза")}">${I("pause")}</button>`+[1,2,4].map(v=>`<button data-a="spd" data-v="${v}" class="${speed==v?"on":""}">${v}×</button>`).join("")+`<button data-a="open" data-v="menu" aria-label="${ru("Menyu","Меню")}">${I("gear")}</button>`);
+ const q=Q[G.q],e=$("#quest");if(q){const[a,b]=q[1](),d=a>=b;e.className=d?"done":"";set("#quest",`<b>${T(q[0])}</b>${d?ru("Bajarildi! Mukofotni oling","Готово! Заберите награду"):Math.min(a,b)+" / "+b}`)}e.hidden=!q||!!tool;
+ set("#nav",[["build","hammer",["Qurish","Строить"]],["trade","camel",["Savdo","Торговля"]],["sci","star",["Ilm","Наука"]],["quest","scroll",["Vazifa","Задания"]],["town","town",["Shahar","Город"]]].map(([k,i,n])=>`<button data-a="open" data-v="${k}" class="${sheet==k?"on":""}">${I(i)}${T(n)}</button>`).join(""));
+ notes=notes.filter(n=>n.e>performance.now());if($("#toast").children.length!=notes.length)toasts();
+ if(sheet&&!down)render()}
+const th={};const thumb=k=>th[k]||(th[k]=(k=="road"||k=="ariq"||k=="del")?null:sprite(k,B[k].field?3:0).toDataURL());
+const flat=k=>`<svg viewBox="0 0 78 74" width="78" height="74"><path d="M39 16l35 20-35 20L4 36z" fill="${k=="del"?"#f3d3d3":"#a3bf5f"}"/>${k=="del"?'<path d="M28 26l22 20M50 26L28 46" stroke="#c22f49" stroke-width="7"/>':`<path d="M18 26l35 20M25 46l35-20" stroke="#b98a55" stroke-width="13"/><path d="M18 26l35 20M25 46l35-20" stroke="${k=="road"?"#f0d7a4":"#2b9db0"}" stroke-width="8"/>`}</svg>`;
+let arm=null,saveMsg="";const btn=(a,v,t,c="",dis)=>`<button class="btn ${c}" data-a="${a}" data-v="${v}" ${dis?"disabled":""}>${t}</button>`;
+const V={
+build(){return`<div class="tabs">${CAT.map((c,i)=>`<button data-a="cat" data-v="${i}" class="${cat==i?"on":""}">${T(c)}</button>`).join("")}</div><div class="cards" style="margin-top:8px">${Object.keys(B).filter(k=>B[k].cat==cat).map(k=>`<button data-a="pick" data-v="${k}" class="${has(B[k].c)?"":"no"}">${thumb(k)?`<img src="${thumb(k)}" alt="">`:flat(k)}<b>${T(B[k].n)}</b>${cost(B[k].c)}</button>`).join("")}${cat==0?`<button data-a="pick" data-v="del">${flat("del")}<b>${ru("Yo'l va ariqni o'chirish","Убрать дорогу или арык")}</b><span></span></button>`:""}</div>`},
+info(){const b=sel;if(!b||!G.b.includes(b)){sheet=null;return""}const D=B[b.k],st=status(b),ac=[];
+ if(b.fire)ac.push(btn("ext","",ru("O'chirish · 10 tanga","Тушить · 10 монет"),"r",G.res.tanga<10));
+ if(b.k=="uy"&&!b.l&&G.tech.uy2)ac.push(btn("up","",ru("2-qavat","2-й этаж")+" "+cost({brick:15,wood:10}),"s",!has({brick:15,wood:10})));
+ if(b.k=="qorgon")ac.push(btn("hire","",ru("Navkar yollash","Нанять воина")+" "+cost({arms:1,tanga:40}),"s",!has({arms:1,tanga:40})||G.guards.length>=cnt("qorgon")*5));
+ if(D.w)ac.push(btn("off","",b.off?ru("Ishga tushirish","Запустить"):ru("To'xtatish","Остановить"),"s"),btn("pri","",b.pri?ru("Ustuvorlikni olish","Обычный порядок"):ru("Ishchi birinchi shu yerga","Рабочих сначала сюда"),"s"));
+ if(b.k=="bozor"||b.k=="karvon")ac.push(btn("open","trade",ru("Savdo","Торговля")));if(b.k=="rasad")ac.push(btn("open","sci",ru("Kashfiyotlar","Открытия")));
+ if(b.k!="saroy")ac.push(btn("raze","",arm=="raze"+b.id?ru("Aniq buzilsinmi?","Точно снести?"):ru("Buzish","Снести"),arm=="raze"+b.id?"r":"s"));
+ const C=b.cov,ws=ru(["Suv","Choyxona","Hammom","Gulzor"],["Вода","Чайхана","Баня","Цветник"]);
+ return`<h2>${T(D.n)}</h2><p>${T(D.d)}</p>${b.k=="saroy"?"":`<b class="${BADS.includes(st[0])?"warn":""}">${T(st)}</b>`}${D.w?` · ${ru("ishchi","рабочие")} ${b.wk||0}/${D.w}`:""}${D.field?` · ${ru("suv","полив")} ${Math.round(b.ir*100)}%`:""}${b.k=="qorgon"?` · ${ru("navkar","воины")} ${G.guards.length}/${cnt("qorgon")*5}`:""}
+ ${D.p?`<div class="bar"><b style="width:${Math.round(b.pg*100)}%"></b></div><div class="cost" style="justify-content:flex-start">${D.in?plain(D.in)+"<b>→</b>":""}${plain(D.out)}</div>`:""}${C?`<p>${ws.map((w,i)=>`${w}: ${C[i]?ru("bor","есть"):ru("yo'q","нет")}`).join(" · ")}</p>`:""}<div class="acts">${ac.join("")}</div>`},
+trade(){const mk=G.b.some(b=>b.k=="bozor"&&b.on&&b.wk),kv=G.b.filter(b=>b.k=="karvon"&&b.on&&b.wk).length,m=G.tech.yol?1.2:1;let h=`<h2>${ru("Savdo","Торговля")}</h2>`;
+ if(G.offers.length)h+=`<b>${ru("Karvon takliflari","Предложения каравана")} · ${Math.ceil(G.offEnd-G.t)} ${ru("kun qoldi","дн. осталось")}</b>`+G.offers.map((o,i)=>`<div class="row"><div class="g">${plain(o.give)}<small>${ru("evaziga","в обмен на")}</small>${plain(o.get)}</div>${btn("deal",i,ru("Kelishdik","Сделка"),"",!has(o.give))}</div>`).join("");
+ h+=`<b>${ru("Karvon jo'natish","Отправить караван")}</b>`;if(!kv)h+=`<p>${ru("Yo'lga ulangan, ishchisi bor karvonsaroy kerak. Shunda uzoq shaharlarga savdo ochiladi.","Нужен караван-сарай с дорогой и рабочими. Он откроет торговлю с дальними городами.")}</p>`;else h+=CITY.map((c,i)=>{const e=G.exp.find(e=>e.c==i);return`<div class="row"><div class="g"><b>${T(c.n)}</b>${plain(c.g)}<small>${e?ru("Qaytishiga ","Вернётся через ")+Math.ceil(e.end-G.t)+ru(" kun"," дн."):`+${Math.round(c.m*m)} ${ru("tanga","монет")} · ${c.d} ${ru("kun","дн.")} · ${ru("xavf","риск")} ${Math.round(risk(c)*100)}%`}</small></div>${btn("send",i,ru("Jo'natish","Послать"),"",e||!has(c.g)||G.exp.length>=kv*2)}</div>`}).join("");
+ h+=`<b>${ru("Bozor: 5 tadan oldi-sotdi","Базар: покупка и продажа по 5")}</b>`;if(!mk)h+=`<p>${ru("Avval bozor quring va ishchi bering.","Сначала постройте базар и дайте рабочих.")}</p>`;else h+=GOODS.map(k=>`<div class="row">${I(k)}<div class="g">${T(R[k])}<small>${fl(G.res[k])} / ${cap()}</small></div>${btn("sell",k,"+"+price(k,0)+" "+ru("sotish","продать"),"s",G.res[k]<5)}${btn("buy",k,"−"+price(k,1)+" "+ru("olish","купить"),"",G.res.tanga<price(k,1)||G.res[k]>cap()-5)}</div>`).join("");return h},
+sci(){const r=cnt("rasad");return`<h2>${ru("Kashfiyotlar","Открытия")}</h2><p>${ru("To'plangan ilm","Накоплено знаний")}: <b>${fl(G.sci)}</b>${r?"":". "+ru("Ilm to'plash uchun rasadxona quring.","Чтобы копить знания, постройте обсерваторию.")}</p>`+rat(TECH).map(([k,t])=>`<div class="row"><div class="g"><b>${T(t.n)}</b><small>${T(t.d)}</small></div>${G.tech[k]?`<b>${ru("Ochilgan","Открыто")}</b>`:btn("tech",k,ru("Ilm ","Знания ")+t.c,"",G.sci<t.c)}</div>`).join("")},
+quest(){const q=Q[G.q];let h=`<h2>${ru("Vazifalar","Задания")}</h2>`;if(q){const[a,b]=q[1]();h+=`<b>${T(q[0])}</b><div class="bar"><b style="width:${Math.min(100,a/b*100)}%"></b></div><p>${Math.min(a,b)} / ${b}</p>${plain(q[2])}<div class="acts">${btn("claim","",ru("Mukofotni olish","Забрать награду"),"r",a<b)}</div>`;h+=Q.slice(G.q+1,G.q+4).map(q=>`<div class="row"><small>${ru("Keyin","Далее")}: ${T(q[0])}</small></div>`).join("")}else h+=`<p>${ru("Barcha vazifalar bajarildi. Vodiy sizniki — shaharni erkin kengaytiring!","Все задания выполнены. Долина ваша — развивайте город свободно!")}</p>`;return h},
+town(){const n={base:["Boshlang'ich","Основа"],food:["Ovqat va uning xilma-xilligi","Еда и её разнообразие"],water:["Quduq suvi","Вода из колодцев"],tea:["Choyxona","Чайхана"],bath:["Hammom","Баня"],flower:["Gulzor","Цветники"],cloth:["Mato","Ткань"],tax:["Soliq","Налог"],cold:["Sovuq uylar","Холод в домах"],raid:["Qaroqchilar","Разбойники"]};const days=fl(FOOD.reduce((a,k)=>a+G.res[k],0)/(G.pop*.08));
+ return`<h2>${ru("Shahar","Город")}</h2><p>${ru("Aholi","Население")} ${G.pop}/${G.beds} · ${ru("bo'sh ishchi","свободны")} ${G.free} · ${ru("kerak","нужно рабочих")} ${G.need}<br>${ru("Ovqat yana","Еды хватит на")} ${days} ${ru("kunga yetadi","дн.")}${G.peace?"":`<br>${ru("Keyingi hujumgacha taxminan","До набега примерно")} ${Math.max(0,Math.ceil(G.raidAt-G.t))} ${ru("kun","дн.")}`}</p>
+ <b>${ru("Soliq","Налог")}</b><div class="acts" style="margin:4px 0 10px">${[["Past","Низкий"],["O'rta","Средний"],["Yuqori","Высокий"]].map((t,i)=>btn("tax",i,T(t),G.tax==i?"":"s")).join("")}</div><b>${ru("Kayfiyat nimadan iborat","Из чего складывается настроение")}: ${Math.round(G.mood)}</b>`+rat(G.why).filter(([,v])=>v).map(([k,v])=>`<div class="row"><div class="g">${T(n[k])}</div><b class="${v<0?"warn":""}">${v>0?"+":""}${v}</b></div>`).join("")},
+menu(){return`<h2>${ru("Menyu","Меню")}</h2><div class="acts">${btn("lang",0,"O'zbekcha",lang?"s":"")}${btn("lang",1,"Русский",lang?"":"s")}${btn("mute","",mute?ru("Ovozni yoqish","Включить звук"):ru("Ovozni o'chirish","Выключить звук"),"s")}${btn("home","",ru("Bosh sahifa","На главную"),"s")}</div>
+ <p style="margin-top:12px">${ru("O'yin shu qurilmadagi brauzerda o'zi saqlanadi. Boshqa qurilmaga o'tkazish uchun kodni nusxalang.","Игра сама сохраняется в этом браузере. Чтобы перенести её на другое устройство, скопируйте код.")}</p><textarea id="code" aria-label="${ru("Saqlash kodi","Код сохранения")}" placeholder="${ru("Saqlash kodini shu yerga qo'ying","Вставьте сюда код сохранения")}"></textarea><div class="acts">${btn("copy","",ru("Kodni nusxalash","Скопировать код"))}${btn("imp","",ru("Koddan yuklash","Загрузить из кода"),"s")}</div><p class="warn">${saveMsg}</p>`}};
+const price=(k,b)=>{const m=G.tech.yol?1.2:1;return Math.max(1,Math.round(P0[k]*5*G.pr[k]*(b?1.35/m:.7*m)))},risk=c=>c.k*Math.max(.3,1-.12*G.guards.length);
+function render(){const e=$("#sheet"),v=sheet&&V[sheet]();e.hidden=!v;if(!v)return;const h=(sheet=="info"||sheet=="build"?"":"")+v+`<button class="x" data-a="close" aria-label="${ru("Yopish","Закрыть")}">×</button>`;if(e._h===h)return;if(sheet=="menu"&&e._s=="menu"&&document.activeElement.id=="code")return;const st=e.scrollTop,sc=e.querySelector(".cards")?.scrollLeft,tb=e.querySelector(".tabs")?.scrollLeft,old=$("#code")?.value,fk=document.activeElement?.closest?.("#sheet")&&document.activeElement.dataset;e._h=h;e.className=sheet=="build"?"slim":"";e.innerHTML=h;if(e._s==sheet){e.scrollTop=st;if(e._c==cat&&sc)e.querySelector(".cards").scrollLeft=sc;if(tb&&$(".tabs"))$(".tabs").scrollLeft=tb;if(old)$("#code").value=old;if(fk&&fk.a)e.querySelector(`[data-a="${fk.a}"][data-v="${fk.v}"]`)?.focus({preventScroll:true})}else e.scrollTop=0;e._s=sheet;e._c=cat}
+function placeBar(){const e=$("#place");e.hidden=!tool;$("#nav").hidden=!!tool;if(!tool)return;const D=B[tool],br=tool=="del"||D.brush;const o=!br&&gh&&canPlace(tool,...gh)&&has(D.c);
+ const nr={tree:["Daraxtlar yonida bo'lsin.","Рядом нужны деревья."],rock:["Kulrang qoya yonida bo'lsin.","Рядом нужны серые скалы."],ore:["Qizg'ish qoya yonida bo'lsin.","Рядом нужны рыжие скалы."],water:["Daryo yonida bo'lsin.","Рядом нужна река."],wet:["Daryo yoki suvli ariq yonida bo'lsin.","Рядом нужна река или арык с водой."]};
+ e.innerHTML=`<p>${tool=="del"?ru("O'chirish uchun yo'l yoki ariq ustidan suring.","Проведите по дороге или арыку, чтобы убрать."):br?`<b>${T(D.n)}</b>: ${ru("barmoq bilan chizing. Xaritani ikki barmoq bilan suring.","ведите пальцем. Карту двигайте двумя пальцами.")}${tool=="ariq"?" "+ru("Daryodan boshlang.","Начните от реки."):""}`:`<b>${T(D.n)}</b>. ${!has(D.c)?ru("Resurs yetishmaydi.","Не хватает ресурсов."):o?ru("Joy mos. Yonidan yo'l o'tsin.","Место подходит. Нужна дорога рядом."):ru("Bu joy to'g'ri kelmaydi. ","Это место не подходит. ")+(D.near?T(nr[D.near]):ru("Bo'sh yerni bosing.","Нажмите на свободную землю."))}`}</p>${br?"":btn("ok","",ru("Qurish","Строить"),"r",!o)}${btn("cancel","",br?ru("Tayyor","Готово"):ru("Bekor","Отмена"),"s")}`}
+function start0(){playing=false;sheet=null;tool=null;let sv=null;try{sv=localStorage.getItem(KEY)}catch{}$("#start").hidden=false;for(const q of["#hud","#side","#foot","#quest"])$(q).hidden=true;toasts();$("#ttl").textContent=ru("Karvon vodiysi","Долина караванов");document.documentElement.lang=ru("uz","ru");
+ $("#sub").textContent=ru("Daryodan ariq torting, shahar quring, karvonlarni dunyoga jo'nating.","Проведите арыки от реки, постройте город, отправьте караваны по свету.");
+ $("#sm").innerHTML=(sv?`<button class="go" data-a="cont">${ru("Davom etish","Продолжить")}</button>`:"")+`<button class="${sv?"":"go"}" data-a="new" data-v="0">${arm=="new0"?ru("Eski shahar o'chadi. Boshlaymizmi?","Старый город удалится. Начать?"):ru("Yangi shahar","Новый город")}<small>${ru("Qaroqchilar va ofatlar bilan","С разбойниками и бедствиями")}</small></button><button data-a="new" data-v="1">${arm=="new1"?ru("Eski shahar o'chadi. Boshlaymizmi?","Старый город удалится. Начать?"):ru("Tinch shahar","Мирный город")}<small>${ru("Qaroqchilarsiz","Без разбойников")}</small></button><button data-a="lang" data-v="${lang?0:1}">${lang?"O'zbekcha":"Русский"}</button>`}
+function play(){playing=true;arm=null;$("#start").hidden=true;for(const q of["#hud","#side","#foot"])$(q).hidden=false;tool=gh=sel=sheet=null;placeBar();render();focus(15.5,19.5);cam.z=Math.max(.8,Math.min(1.25,W/560));hud()}
+function focus(x,y){[cam.x,cam.y]=iso(x,y)}
+const A={
+open(v){if(tool)return;sheet=sheet==v?null:v;sel=null;arm=null;saveMsg="";render()},close(){sheet=sel=null;render()},cat(v){cat=+v;render()},spd(v){speed=+v},
+pick(v){tool=v;sheet=null;render();if(v!="del"&&!B[v].brush){const[x,y]=toT(W/2,H/2);gh=spot(v,Math.floor(x),Math.floor(y))}placeBar()},
+ok(){if(build(tool,...gh)){sfx(420);if(!has(B[tool].c)||["saroy","bozor","karvon","rasad","qorgon"].includes(tool))A.cancel();else{gh=spot(tool,...gh);placeBar()}}},cancel(){tool=gh=null;sheet="build";placeBar();render()},
+note(v){const n=notes.find(n=>n.id==v);if(!n)return;notes=notes.filter(m=>m!=n);toasts();if(n.at)focus(n.at.x,n.at.y);if(n.open&&sheet!=n.open)A.open(n.open);else if(n.at?.k&&G.b.includes(n.at)&&!tool){sel=n.at;sheet="info";render()}},
+ext(){if(G.res.tanga>=10){G.res.tanga-=10;sel.fire=0;sel.wf=0;sfx(300)}},up(){const c={brick:15,wood:10};if(has(c)){pay(c);sel.l=1;recalc();sfx(500)}},
+hire(){const c={arms:1,tanga:40};if(has(c)&&G.guards.length<cnt("qorgon")*5){pay(c);G.guards.push({x:sel.x+1,y:sel.y+2.2,hp:60});sfx(380)}},off(){sel.off=!sel.off;jobs()},pri(){sel.pri=sel.pri?0:1;jobs()},
+raze(){if(arm!="raze"+sel.id){arm="raze"+sel.id;return}for(const[k,v]of rat(B[sel.k].c))if(k!="tanga")G.res[k]=Math.min(cap(),G.res[k]+Math.floor(v/2));destroy(sel);A.close();sfx(180)},
+deal(v){const o=G.offers[v];if(o&&has(o.give)){pay(o.give);gain(o.get);G.offers.splice(v,1);sfx(600)}},
+send(v){const c=CITY[v];if(!has(c.g)||G.exp.some(e=>e.c==v))return;pay(c.g);G.sent++;G.exp.push({c:+v,end:G.t+c.d,m:Math.round(c.m*(G.tech.yol?1.2:1)),lost:Math.random()<risk(c)});const k=G.b.find(b=>b.k=="karvon"&&b.on&&b.wk),p=k&&edgeRoute(k);if(p){p.reverse();U.push({x:p[0][0],y:p[0][1],i:0,f:1,path:p,camel:1})}sfx(560)},
+sell(k){if(G.res[k]>=5){G.res.tanga+=price(k,0);G.res[k]-=5;G.pr[k]*=.965;sfx(640,.05)}},buy(k){const p=price(k,1);if(G.res.tanga>=p&&G.res[k]<=cap()-5){G.res.tanga-=p;G.res[k]+=5;G.pr[k]*=1.035;sfx(520,.05)}},
+tech(k){if(!G.tech[k]&&G.sci>=TECH[k].c){G.sci-=TECH[k].c;G.tech[k]=1;recalc();sfx(700,.3)}},claim(){const q=Q[G.q];if(!q)return;const[a,b]=q[1]();if(a>=b){for(const[k,v]of rat(q[2]))G.res[k]+=v;G.q++;sfx(720,.3)}},tax(v){G.tax=+v},
+lang(v){lang=+v;try{localStorage.setItem(KEY+"-l",lang)}catch{}if(!playing)start0();else{document.documentElement.lang=ru("uz","ru");toasts()}},mute(){mute=!mute},home(){save();arm=null;start0()},
+async copy(){const s=pack();$("#code").value=s;try{await navigator.clipboard.writeText(s);saveMsg=ru("Nusxalandi.","Скопировано.")}catch{$("#code").select();saveMsg=ru("Kod yuqorida: uni belgilab nusxalang.","Код выше: выделите и скопируйте.")}render()},
+imp(){const s=$("#code").value.trim();if(s&&load(s)){save();play()}else{saveMsg=ru("Kod noto'g'ri yoki to'liq emas.","Код неверный или неполный.");render()}},
+cont(){let s;try{s=localStorage.getItem(KEY)}catch{}if(s&&load(s))play();else{newGame(false);play()}},new(v){let s;try{s=localStorage.getItem(KEY)}catch{}if(s&&arm!="new"+v){arm="new"+v;start0();return}newGame(v=="1");lastDay=2;speed=1;play();save()}};
+function spot(k,x,y){for(let r=0;r<14;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(Math.max(Math.abs(i),Math.abs(j))==r&&canPlace(k,x+i,y+j))return[x+i,y+j];return[x,y]}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a;if(a!="raze"&&a!="new")arm=null;A[a]?.(b.dataset.v);if(playing)hud()});
+/* ---------- input ---------- */
+const pt=new Map;let moved=0,pinch=0,lastP=null;
+const clampCam=()=>{cam.x=Math.max(-900,Math.min(900,cam.x));cam.y=Math.max(60,Math.min(N*32-40,cam.y))};
+function paint(sx,sy){const[fx0,fy0]=toT(sx,sy),a=Math.floor(fx0),b=Math.floor(fy0);let[x,y]=lastP||[a,b];for(let n=0;n<60;n++){if(tool=="del"){if(ok(x,y)&&G.ov[ix(x,y)]){G.ov[ix(x,y)]=0;recalc();sfx(200,.04)}}else if(build(tool,x,y))sfx(460,.04);if(x==a&&y==b)break;if(Math.abs(a-x)>Math.abs(b-y))x+=Math.sign(a-x);else y+=Math.sign(b-y)}lastP=[a,b]}
+cv.addEventListener("pointerdown",e=>{if(!playing)return;cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1){moved=0;lastP=null}else{moved=99;const[a,b]=[...pt.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener("pointermove",e=>{const o=pt.get(e.pointerId);if(!o){if(playing&&tool&&B[tool]&&!B[tool].brush&&e.pointerType=="mouse"){ghost(e.clientX,e.clientY)}return}const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+ if(pt.size>1){cam.x-=dx/pt.size/cam.z;cam.y-=dy/pt.size/cam.z;const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.z=Math.max(.45,Math.min(2.4,cam.z*d/pinch));pinch=d;clampCam();return}
+ if(tool&&(tool=="del"||B[tool].brush)){if(e.buttons&2){cam.x-=dx/cam.z;cam.y-=dy/cam.z}else if(moved>6&&moved<9e3){if(!lastP)paint(e.clientX-dx,e.clientY-dy);paint(e.clientX,e.clientY)}return}
+ if(moved>6){cam.x-=dx/cam.z;cam.y-=dy/cam.z;clampCam()}});
+function ghost(sx,sy){const s=B[tool].s,[x,y]=toT(sx,sy),n=[Math.floor(x-(s-1)/2),Math.floor(y-(s-1)/2)];if(gh&&n[0]==gh[0]&&n[1]==gh[1])return true;gh=n;placeBar();return false}
+const up=e=>{if(!pt.delete(e.pointerId))return;if(e.type=="pointercancel"||moved>6||!playing){if(!pt.size)placeBar();return}const sx=e.clientX,sy=e.clientY;if(tool){if(tool=="del"||B[tool].brush){lastP=null;paint(sx,sy)}else{const same=ghost(sx,sy);if(same&&canPlace(tool,...gh)&&e.pointerType=="mouse")A.ok()}return}
+ const[x,y]=toT(sx,sy).map(Math.floor);let b=null;for(const d of[0,1])if(!b&&ok(x+d,y+d)){const c=occ[ix(x+d,y+d)];if(c&&!(d&&B[c.k].field))b=c}sel=b;sheet=b?"info":null;arm=null;render();hud()};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("wheel",e=>{e.preventDefault();if(!playing)return;cam.z=Math.max(.45,Math.min(2.4,cam.z*Math.exp(-e.deltaY*.0012)))},{passive:false});
+addEventListener("pointerdown",()=>down=true,true);for(const t of["pointerup","pointercancel"])addEventListener(t,()=>setTimeout(()=>down=false,60),true);
+addEventListener("keydown",e=>{if(!playing||e.target.id=="code")return;const s=40/cam.z,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){cam.x+=m[0];cam.y+=m[1];clampCam();e.preventDefault()}else if(e.key=="Escape"){tool?A.cancel():A.close()}else if(e.key==" "&&e.target.tagName!="BUTTON"){speed=speed?0:1;e.preventDefault()}});
+addEventListener("resize",size);document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)save()});
+/* ---------- loop ---------- */
+let last=0,hAcc=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);last=t;time+=dt;if(playing&&speed){let d=dt*speed/2.5;while(d>0){const q=Math.min(d,.1);sim(q);d-=q}walkers(dt*speed)}else if(!playing)walkers(dt);for(const f of fx)f.a+=dt;fx=fx.filter(f=>f.a<(f.arrow?.25:1.4));hAcc+=dt;if(playing&&hAcc>.25){hAcc=0;hud()}draw()}
+function demo(){newGame(true,7);const p=(k,x,y)=>{if(canPlace(k,x,y)){const b={id:G.id++,k,x,y,pg:.8,q:(x*7+y*3)%4};G.b.push(b);for(const[i,j]of cells(b))G.tree[ix(i,j)]=0;recalc()}};for(let y=13;y<26;y++)for(const x of[18,13])if(!occ[ix(x,y)]&&!G.terr[ix(x,y)]){G.ov[ix(x,y)]|=1;G.tree[ix(x,y)]=0}for(let x=13;x<19;x++)G.ov[ix(x,25)]|=1;recalc();
+ for(const a of[["bozor",14,21],["karvon",16,21],["choy",17,18],["uy",14,23],["uy",15,23],["uy",16,23],["uy",17,24],["uy",14,24],["hammom",12,19],["uy",12,21],["uy",12,22],["uy",12,23],["uy",12,24],["sigir",10,23],["atlas",19,22],["uy",19,19],["uy",19,20],["uy",19,23],["wheat",19,17],["wheat",21,17],["bog",19,15],["rasad",16,14],["quduq",17,19],["gul",17,17],["minora",12,17],["paxta",14,14],["novvoy",12,16]])p(...a);G.pop=60;jobs();G.t=10;terrDirty=true;focus(15.5,18.5);cam.z=Math.max(.7,Math.min(1.5,W/620));cam.y-=H*.06/cam.z}
+size();try{lang=+(localStorage.getItem(KEY+"-l")||0)}catch{}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({g:playing?pack():null,lang}));
+function boot(d){if(d?.lang!=null)lang=+d.lang;if(d?.g&&load(d.g))play();else{demo();start0()}requestAnimationFrame(loop)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body></html>
