@@ -14,7 +14,7 @@ function box(a,b,c,d,h0,h1,col,top){const H=h1-h0,L=[P(a,d,h0),P(c,d,h0),P(c,d,h
  poly([P(a,b,h1),P(c,b,h1),P(c,d,h1),P(a,d,h1)],win&&top!==0?SNOW:top||lt(col,.4));
  if(H>12&&top==null&&c-a>.4&&d-b>.4){const e=.07,t=win?"#dfe9ef":dk(col,.06);poly([P(a+e,b+e,h1),P(c-e,b+e,h1),P(c-e,d-e,h1),P(a+e,d-e,h1)],t);poly([P(a+e,b+e,h1),P(c-e,b+e,h1),P(c-e,b+e+.07,h1-1),P(a+e+.07,b+e+.07,h1-1),P(a+e+.07,d-e,h1-1),P(a+e,d-e,h1)],dk(col,.3)+"88")}
  if(H>5){line(P(c,d,h0),P(c,d,h1),lt(col,.6)+"aa",.8);line(P(a,d,h1),P(c,d,h1),lt(col,.75),.9);line(P(c,d,h1),P(c,b,h1),lt(col,.45),.7)}}
-function shadow(a,b,c,d,l=.45){l*=1.25;poly([P(a,b),P(c,b),P(c+l,b-.08),P(c+l,d-.04),P(c,d+.06),P(a,d+.06)],"#3b2a5238");poly([P(a-.05,d),P(c,d),P(c+.05,d+.1),P(a,d+.1)],"#3b2a5226")}
+function shadow(a,b,c,d,l=.45){poly([P(a-.04,b-.04),P(c+.06,b-.04),P(c+.08,d+.06),P(a-.04,d+.08)],"#3b2a5222");poly([P(a-.05,d),P(c,d),P(c+.05,d+.1),P(a,d+.1)],"#3b2a5226")}
 /* arch on left (v=const) or right (u=const) face */
 function arch(f,c,w,at,h0,h,col){const q=(t,z)=>f?P(at,c-t,z):P(c+t,at,z);const pa=(w,h)=>{const a=q(-w/2,h0),b=q(-w/2,h0+h*.6),t=q(0,h0+h),d=q(w/2,h0+h*.6),e=q(w/2,h0);
  g.beginPath();g.moveTo(...a);g.lineTo(...b);g.quadraticCurveTo(b[0],t[1]+h*.12,...t);g.quadraticCurveTo(d[0],t[1]+h*.12,...d);g.lineTo(...e);g.closePath()};
