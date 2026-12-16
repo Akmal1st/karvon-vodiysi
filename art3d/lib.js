@@ -117,16 +117,17 @@ export function pole(x, z, y0, y1, r = .04, mat = M.wood) { return cyl(x, z, r, 
 export function awning(x0, z0, x1, z1, yBack, yFront, cloth) { const m = shed(x0, z0, x1, z1, yFront, yBack, cloth); for (const [x, z] of [[x0 + .04, z1 - .04], [x1 - .04, z1 - .04]]) pole(x, z, 0, yFront); return m; }
 export function sphere(x, y, z, r, mat, sy = 1) { const m = add(new THREE.SphereGeometry(r, 16, 12), mat, x, y, z); m.scale.y = sy; return m; }
 /* xira tosh: noise bilan buzilgan dodekaedr */
-export function rock(x, z, r, mat = M.rock, sy = .7, k = 0) { const g = mergeVertices(new THREE.DodecahedronGeometry(r, 2)), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), q = v.clone().normalize(), f = 1 + (fbm(q.x * 2.2 + k, q.y * 2.2 + q.z * 2.2, 3) - .5) * .7; p.setXYZ(i, v.x * f, Math.max(-.05, v.y * f * sy), v.z * f); }
+export function rock(x, z, r, mat = M.rock, sy = .7, k = 0, crag = false) { const g = mergeVertices(new THREE.DodecahedronGeometry(r, crag ? 1 : 2)), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), q = v.clone().normalize(), f = 1 + (fbm(q.x * 2.2 + k, q.y * 2.2 + q.z * 2.2, 3) - .5) * (crag ? 1 : .7) + (crag ? (hash(i, k) - .5) * .25 : 0); p.setXYZ(i, v.x * f, Math.max(-.05, v.y * f * sy), v.z * f); }
   g.computeVertexNormals(); const uv = []; for (let i = 0; i < p.count; i++) uv.push(p.getX(i) * .6 + p.getY(i) * .3, p.getZ(i) * .6 + p.getY(i) * .3); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); return add(g, mat, x, 0, z); }
 /* bargli daraxt toji: silliq, vertex rangli */
 export function crown(x, y, z, r, color, n = 7, flat = .85) { const base = new THREE.Color(color);
   for (let i = 0; i < n; i++) { const rr = r * (.55 + rnd() * .35), a = rnd() * 6.28, d = rnd() * r * .55; let g = mergeVertices(new THREE.IcosahedronGeometry(rr, 3)); const p = g.attributes.position, cols = [];
     for (let j = 0; j < p.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(p, j), q = v.clone().normalize(), k = 1 + (fbm(q.x * 3 + i * 7 + x, q.y * 3 + q.z * 3, 3) - .5) * .5; p.setXYZ(j, v.x * k, v.y * k * flat, v.z * k); const l = .7 + (q.y + 1) * .22 + (hash(j, i) - .5) * .2; cols.push(base.r * l, base.g * l, base.b * l); }
     g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); add(g, leafMat, x + Math.cos(a) * d, y + (rnd() - .3) * r * .5, z + Math.sin(a) * d); } }
-export function tree(x, z, s, color, opts = {}) { cyl(x, z, .07 * s, .045 * s, 0, 1.1 * s, M.darkwood, 8); if (opts.bare) { for (let i = 0; i < 6; i++) { const b = add(new THREE.CylinderGeometry(.012 * s, .03 * s, .7 * s, 5), M.darkwood, x, 1.2 * s, z); b.rotation.set((rnd() - .5) * 1.5, rnd() * 6, (rnd() - .5) * 1.5); } return; }
-  crown(x, 1.35 * s, z, .55 * s, color, 6); }
+export function tree(x, z, s, color, opts = {}) { cyl(x, z, .08 * s, .05 * s, 0, 1.0 * s, M.darkwood, 8); if (opts.bare) { for (let i = 0; i < 9; i++) { const L = (.5 + rnd() * .4) * s, b = add(new THREE.CylinderGeometry(.012 * s, .035 * s, L, 5), M.darkwood, 0, 0, 0), a = rnd() * 6.28, t = .5 + rnd() * .5;
+    b.rotation.set(Math.cos(a) * t, 0, Math.sin(a) * t); b.position.set(x - Math.sin(a) * t * L / 2 * -1, (.9 + rnd() * .3) * s + L / 2 * Math.cos(t), z + Math.cos(a) * t * L / 2 * 0); } return; }
+  crown(x, 1.3 * s, z, .7 * s, color, 8); }
 /* instansiyalangan ko'p mayda narsa */
 export function many(geo, mat, n, place) { const im = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < n; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); const col = place(o, i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (col != null) { c.set(col); im.setColorAt(i, c); } }
   im.castShadow = im.receiveShadow = true; G.add(im); return im; }
