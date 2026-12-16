@@ -54,7 +54,9 @@ function hud(){const s=season();set("#dt",`${T(SEA[s])}, ${ru(year()+"-yil",year
  set("#nav",[["build","hammer",["Qurish","Строить"]],["trade","camel",["Savdo","Торговля"]],["sci","star",["Ilm","Наука"]],["quest","scroll",["Vazifa","Задания"]],["town","town",["Shahar","Город"]]].map(([k,i,n])=>`<button data-a="open" data-v="${k}" class="${sheet==k?"on":""}">${I(i)}${T(n)}</button>`).join(""));
  notes=notes.filter(n=>n.e>performance.now());if($("#toast").children.length!=notes.length)toasts();
  if(sheet&&!down)render()}
-const th={};const thumb=k=>th[k]||(th[k]=(k=="road"||k=="ariq"||k=="del")?null:sprite(k,B[k].field?3:0).toDataURL());
+const th={};const thumb=k=>th[k]||(th[k]=(k=="road"||k=="ariq"||k=="del")?null:crop(sprite(k,B[k].field?3:0)).toDataURL());
+/* kartochka rasmi: bo'sh joyni kesib, bino kartani to'ldirsin */
+function crop(c){const w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<x0)return c;const m=4,o=document.createElement("canvas");o.width=x1-x0+1+m*2;o.height=y1-y0+1+m*2;o.getContext("2d").drawImage(c,x0,y0,x1-x0+1,y1-y0+1,m,m,x1-x0+1,y1-y0+1);return o}
 const flat=k=>`<svg viewBox="0 0 78 74" width="78" height="74"><path d="M39 16l35 20-35 20L4 36z" fill="${k=="del"?"#f3d3d3":"#a3bf5f"}"/>${k=="del"?'<path d="M28 26l22 20M50 26L28 46" stroke="#c22f49" stroke-width="7"/>':`<path d="M18 26l35 20M25 46l35-20" stroke="#b98a55" stroke-width="13"/><path d="M18 26l35 20M25 46l35-20" stroke="${k=="road"?"#f0d7a4":"#2b9db0"}" stroke-width="8"/>`}</svg>`;
 let arm=null,saveMsg="";const btn=(a,v,t,c="",dis)=>`<button class="btn ${c}" data-a="${a}" data-v="${v}" ${dis?"disabled":""}>${t}</button>`;
 const V={
