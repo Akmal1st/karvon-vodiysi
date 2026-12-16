@@ -77,6 +77,7 @@ textarea{width:100%;font-size:16px;height:64px;border:2px solid var(--tile);bord
 </style>
 <div id="foot" hidden><div id="sheet" hidden></div><div id="place" hidden></div><nav id="nav"></nav></div>
 <div id="start"><h1 id="ttl">Karvon vodiysi</h1><p id="sub"></p><div class="m" id="sm"></div></div>
+<script src="sprites/atlas.js"></script>
 <script>
 {
 let lang=0;const T=a=>Array.isArray(a)?a[lang]:a;
@@ -188,7 +189,13 @@ const Q=[
 [["20 atlas to'qing","Сотките 20 атласа"],()=>[G.made.atlas||0,20],{tanga:300}],
 [["Buyuk shahar: 80 aholi","Великий город: 80 жителей"],()=>[G.pop,80],{tanga:800}]];
 /* ---------- sprites: everything drawn in code ---------- */
-const K=2.5,HD=84;
+const K=2.5;
+/* 3D modellardan pishirilgan bino rasmlari (art3d/, tools/bake.js): bo'lsa, kodda chizilgan rasm o'rniga ishlatiladi */
+const A3=window.ATLAS3D,IM3={};let HD=A3?A3.HD:84;
+function load3d(done){if(!A3)return done();let n=1;const one=()=>{if(!--n)done()};for(const id in A3.s)for(const f of A3.s[id].length?[id,id+"_lit"]:[id]){n++;const im=new Image();im.onload=im.onerror=one;im.src="sprites/"+f+".png";IM3[f]=im}one()}
+function sprite3d(k,q,w,id){const ok=f=>IM3[f]&&IM3[f].naturalWidth,f=ok(k+"_"+q+"_"+w)?k+"_"+q+"_"+w:ok(k+"_0_"+w)?k+"_0_"+w:null;if(!f)return null;
+ const s=B[k].s,mk=()=>{const c=document.createElement("canvas");c.width=(s*64+40)*K;c.height=(s*32+HD+8)*K;return c},c=mk();c.getContext("2d").drawImage(IM3[f],0,0);
+ const lg=(A3.s[f]||[]).map(l=>[...l]);lg.c=mk();if(IM3[f+"_lit"])lg.c.getContext("2d").drawImage(IM3[f+"_lit"],0,0);LIT[id]=lg;return SP[id]=c}
 const mix=(a,b,t)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));a=p(a);b=p(b);return"#"+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,0)).join("")};
 const lt=(c,t)=>mix(c,"#fff6dc",t),dk=(c,t)=>mix(c,"#3a2338",t);
 const CLAY="#dfae78",SAND="#ecc993",TURQ="#1fa3a6",LAP="#23609c",WOODC="#8d5c36",SNOW="#f3f8fa",REDC="#c22f49";
@@ -289,7 +296,7 @@ rasad(){shadow(.2,.2,1.8,1.8);box(.15,.15,1.85,1.85,0,6,SAND);cyl(1,1,.72,6,40,C
 minora(){shadow(.25,.25,.75,.75,.6);box(.2,.2,.8,.8,0,6,"#b9c0ba");cyl(.5,.5,.24,6,50,CLAY);band(.5,.5,.245,22,5,TURQ);arch(0,.5,.16,.72,4,14,"#5c3a3a");cyl(.5,.5,.32,50,54,WOODC);for(const[u,v]of[[.25,.6],[.6,.75],[.75,.4]])line(P(u,v,54),P(u,v,66),"#6d4326",2);dome(.5,.5,.33,66,REDC,.7)},
 qorgon(){shadow(.1,.1,1.9,1.9);box(.15,.15,1.85,1.85,0,27,"#cfa274",0);poly([P(.4,.4,27),P(1.6,.4,27),P(1.6,1.6,27),P(.4,1.6,27)],"#a87c56");for(let u=.25;u<1.85;u+=.26){box(u,1.75,u+.13,1.85,27,32,"#cfa274");box(1.75,u,1.85,u+.13,27,32,"#cfa274")}arch(0,1,.4,1.85,0,20,"#4c3030");for(const[u,v]of[[.2,.2],[1.8,.2],[.2,1.8],[1.8,1.8]]){cyl(u,v,.22,0,38,"#dcb180");band(u,v,.225,30,4,REDC)}const p=P(1,1,27);line(p,[p[0],p[1]-32],WOODC,2);poly([[p[0],p[1]-32],[p[0]+18,p[1]-27],[p[0],p[1]-20]],REDC)}};
 const SP={};
-function sprite(k,q=0,sea=0){const w=sea==3,id=k+q+w;if(SP[id])return SP[id];const s=B[k].s,mk=()=>{const c=document.createElement("canvas");c.width=(s*64+40)*K;c.height=(s*32+HD+8)*K;const x=c.getContext("2d");x.scale(K,K);x.lineCap="round";return[c,x]};const[c,x]=mk(),[lc,lx]=mk();RN=rnd(q*77+k.length*13+k.charCodeAt(0));LG=[];LG.g=lx;LG.c=lc;g=x;S=s;win=w;ART[k](q);win=false;LIT[id]=LG;LG=null;return SP[id]=c}
+function sprite(k,q=0,sea=0){const w=sea==3,id=k+q+w;if(SP[id])return SP[id];if(A3){const c=sprite3d(k,q,w?1:0,id);if(c)return c}const s=B[k].s,mk=()=>{const c=document.createElement("canvas");c.width=(s*64+40)*K;c.height=(s*32+HD+8)*K;const x=c.getContext("2d");x.scale(K,K);x.lineCap="round";return[c,x]};const[c,x]=mk(),[lc,lx]=mk();RN=rnd(q*77+k.length*13+k.charCodeAt(0));LG=[];LG.g=lx;LG.c=lc;g=x;S=s;win=w;ART[k](q);win=false;LIT[id]=LG;LG=null;return SP[id]=c}
 function treeSp(q,sea){const id="T"+q+sea;if(SP[id])return SP[id];const c=document.createElement("canvas");c.width=104*K;c.height=(HD+40)*K;g=c.getContext("2d");g.scale(K,K);g.lineCap="round";S=1;win=sea==3;RN=rnd(q*9+sea+3);const cs=[["#6f9444","","#5a8238","","#e2b4bf"],["#5d8a3c","","#4a7a3e","","#587f45"],["#c98d3a","","#b0623a","","#b39342"],["","","","",""]][sea],[x,y]=P(.5,.5);
  if(q==1){const c=["#4f7f45","#44743f","#8a8240","#4a6f5f"][sea];g.fillStyle="#3b2a5234";g.beginPath();g.ellipse(x+9,y,13,4,0,0,7);g.fill();line([x,y],[x,y-11],"#6f472f",3);const ph=()=>{g.beginPath();g.moveTo(x-5,y-7);g.bezierCurveTo(x-11,y-24,x-4,y-42,x,y-50);g.bezierCurveTo(x+4,y-42,x+11,y-24,x+5,y-7);g.quadraticCurveTo(x,y-4,x-5,y-7)};const gr=g.createLinearGradient(x-8,0,x+8,0);gr.addColorStop(0,lt(c,.35));gr.addColorStop(.4,c);gr.addColorStop(1,mix(dk(c,.42),"#33507a",.15));ph();g.fillStyle=gr;g.fill();g.save();ph();g.clip();for(let i=0;i<46;i++){const X=x-8+RN()*16,Y=y-7-RN()*42;line([X,Y],[X+.6,Y-3.5],(X<x?lt(c,.5):dk(c,.35))+"90",1)}g.restore();if(win){g.fillStyle=SNOW;g.beginPath();g.ellipse(x-1,y-42,2.6,7,0,0,7);g.fill();g.beginPath();g.ellipse(x-4,y-24,2,7,.2,0,7);g.fill()}}
  else if(q==3){g.fillStyle="#3b2a5230";g.beginPath();g.ellipse(x+2,y,5,2,0,0,7);g.fill();cyl(.5,.5,.07,0,4,"#8d5c36");dot([x,y-4],1.2,"#b98a55")}
@@ -614,7 +621,7 @@ function demo(){newGame(true,7);const p=(k,x,y)=>{if(canPlace(k,x,y)){const b={i
 size();try{cycle=localStorage.getItem(KEY+"-c")!="0"}catch{}try{lang=+(localStorage.getItem(KEY+"-l")||0)}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({g:playing?pack():null,lang}));
 function boot(d){if(d?.lang!=null)lang=+d.lang;if(d?.g&&load(d.g))play();else{demo();start0()}requestAnimationFrame(loop)}
-hot?.ready?hot.ready(boot):boot(hot?.data);
+const go=d=>load3d(()=>boot(d));hot?.ready?hot.ready(go):go(hot?.data);
 }
 </script>
 </body></html>

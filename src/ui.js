@@ -150,4 +150,4 @@ function demo(){newGame(true,7);const p=(k,x,y)=>{if(canPlace(k,x,y)){const b={i
 size();try{cycle=localStorage.getItem(KEY+"-c")!="0"}catch{}try{lang=+(localStorage.getItem(KEY+"-l")||0)}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({g:playing?pack():null,lang}));
 function boot(d){if(d?.lang!=null)lang=+d.lang;if(d?.g&&load(d.g))play();else{demo();start0()}requestAnimationFrame(loop)}
-hot?.ready?hot.ready(boot):boot(hot?.data);
+const go=d=>load3d(()=>boot(d));hot?.ready?hot.ready(go):go(hot?.data);
