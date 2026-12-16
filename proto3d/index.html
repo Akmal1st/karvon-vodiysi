@@ -126,7 +126,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene();
+let scene = new THREE.Scene(); /* let: 2D rasmlar pishirishda (bake) vaqtincha almashtiriladi */
 scene.background = new THREE.Color(0xcfdde6);
 scene.fog = null;
 
@@ -178,10 +178,11 @@ function road(x0, z0, x1, z1, w = 2.2) { const len = Math.hypot(x1 - x0, z1 - z0
   const m = add(g, M.dirt, (x0 + x1) / 2, .1, (z0 + z1) / 2); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.castShadow = false; return m; }
 road(-20, 5, 9, 5); road(1, -20, 1, 18); road(-10, 5, -10, 16); road(12.5, 5, 22, 5);
 /* ko'prik */
-{ const b = new THREE.Group(); scene.add(b); b.position.set(riverX(5), 0, 5);
+function bridge(x, z) { const b = new THREE.Group(); scene.add(b); b.position.set(x, 0, z);
   add(new THREE.BoxGeometry(8, .35, 2.6), M.wood, 0, .05, 0, b);
   for (let i = -3.8; i <= 3.8; i += .5) add(new THREE.BoxGeometry(.42, .06, 2.7), M.wood, i, .25, 0, b);
   for (const s of [-1.25, 1.25]) { add(new THREE.BoxGeometry(8, .12, .12), M.wood, 0, .95, s, b); for (let i = -4; i <= 4; i += 1.6) add(new THREE.BoxGeometry(.16, .9, .16), M.wood, i, .55, s, b); } }
+bridge(riverX(5), 5);
 
 /* ---------- binolar ---------- */
 function house(x, z, rot = 0, w = 3, d = 3, h = 2.4, opts = {}) {
@@ -292,6 +293,59 @@ for (const [x, z, s] of [[-16, -6, 1.1], [-19, -2, .9], [-12, -12, 1.2], [22, -2
 for (const [x, z] of [[-3.5, 4.4], [4.5, 4.4], [-9, -3], [14.6, -4]]) cypress(x, z);
 for (const [x, z, c] of [[-1, 5.6, 0x8c2f3a], [2.4, 4.4, 0x2d5a8c], [-8, 5.2, 0xd9b44a], [-11.5, 5.8, 0x4a6b3a]]) person(x, z, c);
 
+
+/* ---------- 2D izometrik rasmlar pishirish (?bake) ----------
+   Har bir modelni alohida, shaffof fonda, qat'iy masshtabda chizadi: 2x2 birlik katak = 128x64 piksel romb.
+   Soyasi alohida qatlam bo'lib chiqadi, 2D xaritada avval hamma soyalar, keyin binolar chiziladi. */
+const PPU = 128 / (2 * Math.SQRT2), EL = Math.PI / 6, AZ = Math.PI / 4;
+const bcam = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 300);
+bcam.position.set(Math.sin(AZ) * Math.cos(EL) * 100, Math.sin(EL) * 100, Math.cos(AZ) * Math.cos(EL) * 100); bcam.lookAt(0, 0, 0); bcam.updateMatrixWorld();
+const sunDir = sun.position.clone().normalize();
+function bake(build, {shadow = true, flat = false} = {}) {
+  const s = new THREE.Scene(); s.environment = scene.environment; s.environmentIntensity = scene.environmentIntensity;
+  s.add(new THREE.HemisphereLight(0xdfeaf5, 0x6b5a3e, .7));
+  const L = new THREE.DirectionalLight(0xfff1d6, 3.1); L.position.copy(sunDir).multiplyScalar(60); L.castShadow = true; L.shadow.mapSize.set(2048, 2048);
+  Object.assign(L.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 150}); L.shadow.bias = -.0004; L.shadow.normalBias = .03; L.shadow.radius = 3; s.add(L, L.target);
+  const prev = scene; scene = s; build(); scene = prev;
+  const box = new THREE.Box3(); s.traverse(o => { if (o.isMesh) box.expandByObject(o); });
+  const pts = []; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) { const p = new THREE.Vector3(x, y, z); pts.push(p); if (shadow) pts.push(p.clone().addScaledVector(sunDir, -p.y / sunDir.y)); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { p.applyMatrix4(bcam.matrixWorldInverse); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const pad = flat ? 0 : .15; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  Object.assign(bcam, {left: x0, right: x1, top: y1, bottom: y0}); bcam.updateProjectionMatrix();
+  const W = Math.ceil((x1 - x0) * PPU), H = Math.ceil((y1 - y0) * PPU);
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0, 0); s.background = null;
+  renderer.render(s, bcam); const img = renderer.domElement.toDataURL("image/png"); let sh = null;
+  if (shadow) { const hide = new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false}), keep = [];
+    s.traverse(o => { if (o.isMesh) { keep.push([o, o.material]); o.material = hide; } });
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .42})); c.receiveShadow = true; c.position.y = .002; s.add(c);
+    renderer.render(s, bcam); sh = renderer.domElement.toDataURL("image/png"); for (const [o, m] of keep) o.material = m; }
+  return {img, sh, w: W, h: H, ax: -x0 * PPU, ay: y1 * PPU};
+}
+function tileMat(m, rep) { const c = m.clone(); c.map = m.map.clone(); c.bumpMap = m.bumpMap.clone(); for (const t of [c.map, c.bumpMap]) { t.repeat.set(rep, rep); t.needsUpdate = true; } return c; }
+function tile(mat, a, b) { const g = new THREE.PlaneGeometry(2.04, 2.04).rotateX(-Math.PI / 2), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - .5) * .51 + .25 + a * .5, (uv.getY(i) - .5) * .51 + .25 + b * .5);
+  g.setAttribute("color", new THREE.Float32BufferAttribute(new Array(uv.count * 3).fill(1), 3)); const m = add(g, mat, 0, 0, 0); m.castShadow = false; }
+function tufts(n) { const t = new THREE.ConeGeometry(.035, .36, 3); t.translate(0, .18, 0); const tm = new THREE.MeshStandardMaterial({color: 0x5f7a36, roughness: .9}), im = new THREE.InstancedMesh(t, tm, n), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let k = 0; k < n; k++) { o.position.set((rnd() - .5) * 1.9, .02, (rnd() - .5) * 1.9); o.rotation.set((rnd() - .5) * .7, rnd() * 6, (rnd() - .5) * .7); o.scale.setScalar(.45 + rnd() * .6); o.updateMatrix(); im.setMatrixAt(k, o.matrix); c.setHSL(.17 + rnd() * .08, .3 + rnd() * .12, .34 + rnd() * .14); im.setColorAt(k, c); }
+  im.receiveShadow = true; scene.add(im); }
+window.bakeAll = () => {
+  const out = {}, gm = tileMat(M.grass, 1), dm = tileMat(M.dirt, 1);
+  const wm = new THREE.MeshStandardMaterial({color: 0x2f5d63, roughness: .06, metalness: .25, vertexColors: true});
+  for (const a of [0, 1]) for (const b of [0, 1]) { out[`grass${a}${b}`] = bake(() => tile(gm, a, b), {shadow: false, flat: true}); out[`dirt${a}${b}`] = bake(() => tile(dm, a, b), {shadow: false, flat: true}); }
+  out.water = bake(() => tile(wm, 0, 0), {shadow: false, flat: true});
+  for (let i = 0; i < 4; i++) out[`tuft${i}`] = bake(() => tufts(60 + i * 40), {shadow: false});
+  out.house1 = bake(() => house(0, 0, 0)); out.house2 = bake(() => house(0, 0, 0, 2.6, 2.8, 2.2)); out.house3 = bake(() => house(0, 0, 0, 3.2, 3, 2.6, {awning: true}));
+  out.house4 = bake(() => house(0, 0, -Math.PI / 2, 3, 3, 2.3));
+  out.palace = bake(() => palace(0, 0));
+  for (let i = 0; i < 3; i++) out[`tree${i}`] = bake(() => tree(0, 0, .9 + i * .18));
+  out.bridge = bake(() => bridge(0, 0)); out.cypress = bake(() => cypress(0, 0)); out.well = bake(() => well(0, 0)); out.tandoor = bake(() => tandoor(0, 0));
+  out.wheat = bake(() => wheatField(-1, -1, 2, 2));
+  out.wallx = bake(() => duval(-2, 0, 2, 0)); out.wallz = bake(() => duval(0, -2, 0, 2));
+  for (const [i, c] of [0x8c2f3a, 0x2d5a8c, 0xd9b44a].entries()) out[`person${i}`] = bake(() => person(0, 0, c));
+  const pr = v => { const p = v.clone().applyMatrix4(bcam.matrixWorldInverse); return [p.x * PPU, -p.y * PPU]; };
+  return {sprites: out, ex: pr(new THREE.Vector3(1, 0, 0)), ez: pr(new THREE.Vector3(0, 0, 1)), ey: pr(new THREE.Vector3(0, 1, 0))};
+};
+
 /* ---------- chizish ---------- */
 addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); frame(); });
 let drag = null, az = Math.PI / 4; /* aylantirish 90 darajalik qadamlar bilan, izometriya buzilmasin */
@@ -302,7 +356,7 @@ const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(s
 const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({radius: 1.2, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 16}); ao.blendIntensity = .85; composer.addPass(ao);
 composer.addPass(new OutputPass());
 addEventListener("resize", () => composer.setSize(innerWidth, innerHeight));
-renderer.setAnimationLoop(t => { clock.update(t); const s = clock.getElapsed(); water.position.y = -.55 + Math.sin(s) * .015; composer.render(); window.__ready = true; });
+if (location.search.includes("bake")) window.__bake = true; else renderer.setAnimationLoop(t => { clock.update(t); const s = clock.getElapsed(); water.position.y = -.55 + Math.sin(s) * .015; composer.render(); window.__ready = true; });
 </script>
 </body>
 </html>

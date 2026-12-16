@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karvon vodiysi — izometrik 2D namuna</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#cfdde6}canvas{display:block;touch-action:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Izometrik 2D namuna: rasmlar ../proto3d dagi 3D modellardan pishirilgan (proto3d/index.html?bake).
+   Katak 2x2 birlik = 128x64 piksel romb. Avval yer, keyin hamma soyalar, keyin narsalar chuqurlik bo'yicha. */
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const N = 30, T = 2; /* xarita N x N katak, katak T birlik */
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const ground = [], objs = [], busy = new Set(), key = (i, j) => i + "," + j;
+const put = (name, x, z, depth = 0) => objs.push({name, x, z, d: x + z + depth});
+const take = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) busy.add(key(i, j)); };
+const free = (i, j) => !busy.has(key(i, j));
+
+/* yer: o't, daryo va qirg'oq, yo'llar */
+const riverC = j => 21 + Math.round(Math.sin(j * .33) * 1.6 + Math.sin(j * .11 + 1));
+for (let i = 0; i < N; i++) { ground[i] = []; for (let j = 0; j < N; j++) ground[i][j] = "grass"; }
+for (let j = 0; j < N; j++) { const c = riverC(j); for (let i = c - 2; i <= c + 1; i++) { ground[i][j] = i >= c - 1 && i <= c ? "water" : "dirt"; busy.add(key(i, j)); } }
+const road = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (ground[i][j] == "grass") { ground[i][j] = "dirt"; busy.add(key(i, j)); } };
+road(1, 15, riverC(15) - 3, 15); road(12, 13, 12, 28); road(5, 4, 5, 14); road(riverC(15) + 2, 15, N - 1, 15);
+
+/* binolar */
+put("palace", 12 * T, 9 * T, 1); take(9, 6, 15, 12);
+const houses = [[3, 13, 1], [7, 13, 2], [9, 17, 1], [3, 17, 3], [15, 17, 4], [15, 13, 1], [17, 10, 2], [8, 21, 1], [15, 21, 2], [2, 9, 4], [25, 13, 1], [25, 17, 3]];
+for (const [i, j, k] of houses) { put("house" + k, i * T, j * T); take(i - 1, j - 1, i + 1, j + 1); }
+put("tandoor", 4.3 * T, 18.9 * T); take(4, 19, 5, 19);
+put("well", 10.6 * T, 14.3 * T); take(10, 14, 11, 14);
+/* hovli devori */
+for (const [n, x, z] of [["wallx", 6, 19.6], ["wallx", 8, 19.6], ["wallz", 4.9, 20.6], ["wallz", 4.9, 22.6]]) put(n, x * T, z * T);
+take(5, 19, 6, 23);
+/* ko'prik: yo'l daryoni kesib o'tgan joyda */
+put("bridge", (riverC(15) - .5) * T, 15 * T, 2);
+/* bug'doy dalalari */
+for (let i = 2; i <= 6; i++) for (let j = 2; j <= 5; j++) if (free(i, j)) { put("wheat", i * T, j * T, -.5); busy.add(key(i, j)); }
+for (let i = 26; i <= 28; i++) for (let j = 20; j <= 25; j++) if (free(i, j)) { put("wheat", i * T, j * T, -.5); busy.add(key(i, j)); }
+/* daraxtlar, sarvlar, o't tuplari */
+for (const [x, z] of [[10.2, 12.4], [14.2, 12.4]]) { put("cypress", x * T, z * T); busy.add(key(Math.round(x), Math.round(z))); }
+for (let k = 0; k < 400; k++) { const i = Math.floor(rnd() * N), j = Math.floor(rnd() * N); if (!free(i, j)) continue;
+  const edge = Math.min(i, j, N - 1 - i, N - 1 - j) < 5 || i > 23 || j < 3 || j > 23;
+  if (rnd() < (edge ? .5 : .12)) { put("tree" + Math.floor(rnd() * 3), (i + (rnd() - .5) * .4) * T, (j + (rnd() - .5) * .4) * T); busy.add(key(i, j)); } }
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (ground[i][j] == "grass" && free(i, j) && rnd() < .55) put("tuft" + Math.floor(rnd() * 4), i * T, j * T, -.9);
+for (const [x, z, k] of [[12.1, 16, 0], [8, 15.2, 1], [12, 20.5, 2], [17.5, 15.1, 0]]) put("person" + k, x * T, z * T);
+objs.sort((a, b) => a.d - b.d);
+
+/* rasmlarni yuklash */
+let A, img = {};
+fetch("sprites/atlas.json").then(r => r.json()).then(a => { A = a; const names = Object.keys(a.sprites); let left = 0;
+  for (const n of names) for (const f of a.sprites[n].sh ? [n, n + "_sh"] : [n]) { left++; const im = new Image(); im.onload = () => { if (!--left) { window.__ready = true; draw(); } }; im.src = "sprites/" + f + ".png"; img[f] = im; } });
+
+/* kamera: siljitish va masshtab */
+let zoom = +(new URLSearchParams(location.search).get("z") || .9), cx = 13 * T, cz = 11 * T;
+function proj(x, z) { const [ax, ay] = A.ex, [bx, by] = A.ez; return [(x - cx) * ax + (z - cz) * bx, (x - cx) * ay + (z - cz) * by]; }
+function blit(name, x, z) { const s = A.sprites[name.replace("_sh", "")], [px, py] = proj(x, z); g.drawImage(img[name], px * zoom + W / 2 - s.ax * zoom, py * zoom + H / 2 - s.ay * zoom, s.w * zoom, s.h * zoom); }
+let W, H;
+function draw() {
+  const dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high"; g.fillStyle = "#cfdde6"; g.fillRect(0, 0, W, H);
+  for (let s = 0; s < 2 * N; s++) for (let i = 0; i < N; i++) { const j = s - i; if (j < 0 || j >= N) continue; const t = ground[i][j];
+    blit(t == "water" ? "water" : t + (i & 1) + (j & 1), i * T, j * T); }
+  for (const o of objs) if (A.sprites[o.name].sh) blit(o.name + "_sh", o.x, o.z);
+  for (const o of objs) blit(o.name, o.x, o.z);
+}
+let drag = null;
+cv.addEventListener("pointerdown", e => drag = [e.clientX, e.clientY]); addEventListener("pointerup", () => drag = null);
+addEventListener("pointermove", e => { if (!drag || !A) return; const dx = (e.clientX - drag[0]) / zoom, dy = (e.clientY - drag[1]) / zoom; drag = [e.clientX, e.clientY];
+  /* ekran siljishini dunyo koordinatasiga qaytarish */
+  const [ax, ay] = A.ex, [bx, by] = A.ez, det = ax * by - bx * ay; cx -= (dx * by - dy * bx) / det; cz -= (dy * ax - dx * ay) / det; draw(); });
+addEventListener("wheel", e => { zoom = Math.max(.35, Math.min(2, zoom * (1 - Math.sign(e.deltaY) * .1))); draw(); });
+addEventListener("resize", () => A && draw());
+</script>
+</body>
+</html>
