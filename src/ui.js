@@ -41,6 +41,7 @@ function draw(){if(!G)return;if(terrDirty)drawTerr();const s=season(),c=cx,z=cam
  U.forEach((u,n)=>{if(!u.camel)at(u,(p,q)=>{person(p,q,u.c,u.f,0,time+n);if(u.r&&u.i<u.path.length/2)c.drawImage(resImg[u.r],p-5,q-23,10,10)});else for(let k=0;k<4;k++){const i=Math.max(0,u.i-k),a=u.path[i],v=k?{x:a[0],y:a[1]}:u;at(v,(p,q)=>camel(p,q,u.f,u.i<u.path.length-1?time+k:0))}});
  G.guards.forEach((u,n)=>at(u,(p,q)=>person(p,q,"#23609c",u.f||1,1,G.raiders.length?time+n:0)));G.raiders.forEach((u,n)=>at(u,(p,q)=>rider(u,p,q,time+n)));
  if(!RM)sunShadows(c,s,nt,vis);L.sort((a,b)=>a[0]-b[0]);for(const l of L)l[1]();if(G.storm>0)sandStorm(c,vx0,vx1,vy0,vy1);
+ {c.save();c.setTransform(dpr,0,0,dpr,0,0);const hz=c.createLinearGradient(0,0,0,H);hz.addColorStop(0,"rgba(196,214,224,.30)");hz.addColorStop(.45,"rgba(196,214,224,.06)");hz.addColorStop(1,"rgba(60,40,30,.10)");c.fillStyle=hz;c.fillRect(0,0,W,H);c.restore()}
  if(!RM)for(let i=0;i<4;i++){const x=((time*14+i*610)%2500)-1250,y=120+i*235;if(x+260>vx0&&x-260<vx1&&y+120>vy0&&y-110<vy1)c.drawImage(cloud,x-260,y-110,520,230)}
  if(!RM&&s!=3&&nt<.5){const t=(time*.045)%1.6;if(t<1)for(let i=0;i<6;i++){const k=i%2?-1:1,n=(i+1)/2|0,x=-1100+t*2200-n*17,y=250+t*420+k*n*11-n*3,w=Math.sin(time*9+i)*4.5;c.fillStyle="#3b2a5226";c.beginPath();c.ellipse(x+30,y+90,5,2,0,0,7);c.fill();c.strokeStyle="#fffdf7";c.lineWidth=2;c.beginPath();c.moveTo(x-7,y-w);c.quadraticCurveTo(x-2,y-2,x,y);c.quadraticCurveTo(x+2,y-2,x+7,y-w);c.stroke()}}
  if(cycle){const m=sky();if(m!="#ffffff"){c.globalCompositeOperation="multiply";c.fillStyle=m;c.save();c.setTransform(1,0,0,1,0,0);c.fillRect(0,0,cv.width,cv.height);c.restore();c.globalCompositeOperation="source-over"}}
@@ -149,4 +150,4 @@ function demo(){newGame(true,7);const p=(k,x,y)=>{if(canPlace(k,x,y)){const b={i
 size();try{cycle=localStorage.getItem(KEY+"-c")!="0"}catch{}try{lang=+(localStorage.getItem(KEY+"-l")||0)}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({g:playing?pack():null,lang}));
 function boot(d){if(d?.lang!=null)lang=+d.lang;if(d?.g&&load(d.g))play();else{demo();start0()}requestAnimationFrame(loop)}
-hot?.ready?hot.ready(boot):boot(hot?.data);
+const go=d=>load3d(()=>boot(d));hot?.ready?hot.ready(go):go(hot?.data);

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head><meta charset="utf-8"><title>Karvon vodiysi — bino rasmlarini pishirish</title>
+<script type="importmap">{"imports":{"three":"../proto3d/vendor/three.module.js","three/addons/":"../proto3d/vendor/jsm/"}}</script></head>
+<body style="background:#888">
+<script type="module">
+/* Har bir bino 3D modelini o'yindagi eski sprite() bilan bir xil o'lchamdagi rasmga chizadi:
+   eni (s*64+40)*K, bo'yi (s*32+HD+8)*K, katak markazi ((s*32+4)*K, (HD+s*16)*K). K=2.5.
+   Kunduzgi rasm, kechki deraza nuri qatlami va nur nuqtalari (LIT) chiqadi. tools/bake.js ishga tushiradi. */
+import {THREE, M, setGroup, setSeed} from "./lib.js";
+import {MODELS, treeModel, rockModel} from "./models.js";
+const K = 2.5, PPU1 = 64 / (2 * Math.SQRT2), PPU = PPU1 * K, EL = Math.PI / 6, AZ = Math.PI / 4;
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95; renderer.setClearColor(0, 0);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+cam.position.set(Math.sin(AZ) * Math.cos(EL) * 50, Math.sin(EL) * 50, Math.cos(AZ) * Math.cos(EL) * 50); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+/* osmon yorug'ligi */
+let env; { const sky = new THREE.Scene(), sg = new THREE.SphereGeometry(50, 32, 16), col = [], p = sg.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50, c = y > 0 ? new THREE.Color(0xbfd6ea).lerp(new THREE.Color(0x6f9cc8), y) : new THREE.Color(0x8a7a5e); col.push(c.r, c.g, c.b); }
+  sg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); sky.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide})));
+  const sd = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 8), new THREE.MeshBasicMaterial({color: 0xfff4dd})); sd.position.set(-28, 36, 16); sky.add(sd);
+  env = new THREE.PMREMGenerator(renderer).fromScene(sky, .04).texture; }
+const sunDir = new THREE.Vector3(-30, 42, 18).normalize();
+/* qish: yuqoriga qaragan yuzalarga qor */
+const snowCache = new Map();
+function snowy(m) { if (!m.isMeshStandardMaterial) return m; if (snowCache.has(m)) return snowCache.get(m); const s = m.clone();
+  s.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+    { vec3 upv = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); float sn = smoothstep(.45, .8, dot(normal, upv)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .95, .98), sn * .92); }`); };
+  s.customProgramCacheKey = () => "snow"; snowCache.set(m, s); return s; }
+function scene(win) { const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .55; s.add(new THREE.HemisphereLight(0xdfeaf5, 0x6b5a3e, .7));
+  const L = new THREE.DirectionalLight(0xfff1d6, 3.0); L.position.copy(sunDir).multiplyScalar(40); L.castShadow = true; L.shadow.mapSize.set(2048, 2048);
+  Object.assign(L.shadow.camera, {left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 100}); L.shadow.bias = -.0004; L.shadow.normalBias = .02; L.shadow.radius = 2; s.add(L, L.target); return s; }
+function build(k, q, win, fn) { const s = scene(win), g = new THREE.Group(); s.add(g); setGroup(g); setSeed(q * 77 + k.length * 13 + k.charCodeAt(0) + 1); fn ? fn() : MODELS[k].build(q, win);
+  if (win) g.traverse(o => { if (o.isMesh && !o.userData.win) o.material = snowy(o.material); });
+  return [s, g]; }
+function topPx(g) { let y = -1e9; g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; o.updateWorldMatrix(true, false);
+  for (const x of [b.min.x, b.max.x]) for (const yy of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x, yy, z).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse); y = Math.max(y, p.y); } }); return y * PPU1; }
+window.bakeAll = () => {
+  const jobs = []; for (const [k, m] of Object.entries(MODELS)) for (let q = 0; q < (m.variants || 1); q++) for (const w of [false, true]) jobs.push([k, q, w]);
+  let HD = 0; for (const [k, q, w] of jobs) { const [s, g] = build(k, q, w); HD = Math.max(HD, topPx(g) - MODELS[k].s * 16); } HD = Math.ceil(HD + 6);
+  const out = {HD, K, sprites: {}};
+  for (const [k, q, w] of jobs) { const S = MODELS[k].s, [s, g] = build(k, q, w), Wd = (S * 64 + 40) * K, Ht = (S * 32 + HD + 8) * K, cx = (S * 32 + 4) * K, cy = (HD + S * 16) * K;
+    /* katak ichidagina yerga tushgan soya */
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(S * 2 + .3, S * 2 + .3).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .3})); c.receiveShadow = true; c.position.y = .003; s.add(c);
+    Object.assign(cam, {left: -cx / PPU, right: (Wd - cx) / PPU, top: cy / PPU, bottom: -(Ht - cy) / PPU}); cam.updateProjectionMatrix();
+    renderer.setSize(Wd, Ht, false); renderer.render(s, cam); const img = renderer.domElement.toDataURL("image/png");
+    /* kechki nur: faqat derazalar, qolgani faqat chuqurlikka yoziladi (derazani to'sishi uchun) */
+    s.remove(c); const hide = new THREE.MeshBasicMaterial({colorWrite: false}), lamp = new THREE.MeshBasicMaterial({color: 0xffc65a}), lights = [];
+    g.traverse(o => { if (!o.isMesh) return; if (o.userData.win) { o.material = lamp; const b = new THREE.Box3().setFromObject(o), ctr = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), p = ctr.clone().project(cam);
+      lights.push([+((p.x + 1) / 2 * Wd / K).toFixed(1), +((1 - p.y) / 2 * Ht / K).toFixed(1), +Math.max(6, Math.max(sz.x, sz.y, sz.z) * PPU1 * .7).toFixed(1)]); } else o.material = hide; });
+    let lit = null; if (lights.length) { renderer.render(s, cam); lit = renderer.domElement.toDataURL("image/png"); }
+    out.sprites[`${k}_${q}_${w ? 1 : 0}`] = {img, lit, lights}; }
+  /* daraxt va qoyalar: o'yindagi treeSp/rockSp o'lchami, eni 104*K, bo'yi (HD+40)*K, katak markazi (36*K, (HD+16)*K) */
+  const small = (id, win, fn) => { const [s, g] = build(id, 0, win, fn), Wd = 104 * K, Ht = (HD + 40) * K, cx = 36 * K, cy = (HD + 16) * K;
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .2})); c.receiveShadow = true; c.position.y = .003; s.add(c);
+    if (win) g.traverse(o => { if (o.isMesh) o.material = snowy(o.material); });
+    Object.assign(cam, {left: -cx / PPU, right: (Wd - cx) / PPU, top: cy / PPU, bottom: -(Ht - cy) / PPU}); cam.updateProjectionMatrix(); renderer.setSize(Wd, Ht, false); renderer.render(s, cam);
+    out.sprites[id] = {img: renderer.domElement.toDataURL("image/png"), lit: null, lights: []}; };
+  for (let q = 0; q < 6; q++) for (let sea = 0; sea < 4; sea++) small(`tree_${q}_${sea}`, sea == 3 && q != 3, () => treeModel(q, sea));
+  for (let q = 0; q < 4; q++) for (const ore of [0, 1]) for (const w of [0, 1]) small(`rock_${q}_${ore}_${w}`, !!w, () => rockModel(q, ore));
+  return out; };
+window.__bake = true;
+</script>
+</body></html>

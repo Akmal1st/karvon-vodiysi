@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karvon vodiysi — izometrik 2D namuna</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#aeb28c}canvas{display:block;touch-action:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Izometrik 2D namuna: rasmlar ../proto3d dagi 3D modellardan pishirilgan (proto3d/index.html?bake).
+   Katak 2x2 birlik = 128x64 piksel romb.
+   Yer bir marta, butun xarita uchun bitta rasmga chiziladi: o't kataklari, katta rang dog'lari,
+   silliq qirg'oqli daryo va yumshoq chetli yo'llar. Keyin soyalar bitta qatlamda, keyin narsalar chuqurlik bo'yicha. */
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const N = 30, T = 2, HAZE = [174, 178, 140]; /* xarita N x N katak; HAZE: uzoqdagi yer rangi, xarita chetlari unga singib ketadi */
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function hash(x, y) { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function vnoise(x, y) { const a = Math.floor(x), b = Math.floor(y), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), m = (p, q, t) => p + (q - p) * t; return m(m(hash(a, b), hash(a + 1, b), u), m(hash(a, b + 1), hash(a + 1, b + 1), u), v); }
+const fbm = (x, y, o = 4) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * vnoise(x * f, y * f); a *= .5; f *= 2.03; } return s; };
+const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const ground = [], objs = [], busy = new Set(), key = (i, j) => i + "," + j;
+const put = (name, x, z, depth = 0) => objs.push({name, x, z, d: x + z + depth});
+const take = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) busy.add(key(i, j)); };
+const free = (i, j) => i > 0 && j > 0 && i < N - 1 && j < N - 1 && !busy.has(key(i, j));
+
+/* yer: o't, daryo, yo'llar */
+const riverC = j => 21 + Math.round(Math.sin(j * .33) * 1.6 + Math.sin(j * .11 + 1));
+for (let i = 0; i < N; i++) { ground[i] = []; for (let j = 0; j < N; j++) ground[i][j] = "grass"; }
+for (let j = 0; j < N; j++) { const c = riverC(j); for (let i = c - 2; i <= c + 1; i++) { if (i >= c - 1 && i <= c) ground[i][j] = "water"; busy.add(key(i, j)); } }
+const road = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (ground[i][j] == "grass") { ground[i][j] = "road"; busy.add(key(i, j)); } };
+road(1, 15, riverC(15) - 2, 15); road(12, 13, 12, 28); road(5, 4, 5, 14); road(riverC(15) + 1, 15, N - 2, 15);
+
+/* binolar */
+put("palace", 12 * T, 9 * T, 1); take(9, 6, 15, 12);
+const houses = [[3, 13, 1], [7, 13, 2], [9, 17, 1], [3, 17, 3], [15, 17, 4], [15, 13, 1], [17, 10, 2], [8, 21, 1], [15, 21, 2], [2, 9, 4], [25, 13, 1], [25, 17, 3]];
+for (const [i, j, k] of houses) { put("house" + k, i * T, j * T); take(i - 1, j - 1, i + 1, j + 1); }
+put("tandoor", 4.3 * T, 18.9 * T); take(4, 19, 5, 19);
+put("well", 10.6 * T, 14.3 * T); take(10, 14, 11, 14);
+for (const [n, x, z] of [["wallx", 6, 19.6], ["wallx", 8, 19.6], ["wallz", 4.9, 20.6], ["wallz", 4.9, 22.6]]) put(n, x * T, z * T);
+take(5, 19, 6, 23);
+put("bridge", (riverC(15) - .5) * T, 15 * T, 2);
+/* bug'doy dalalari */
+const fields = [];
+for (const [i0, j0, i1, j1] of [[2, 2, 6, 5], [26, 20, 28, 25]]) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (free(i, j)) { put("wheat", i * T, j * T, -.5); busy.add(key(i, j)); fields.push([i, j]); }
+/* sarvlar, daraxtlar: o'rmon dog'lari noise bo'yicha, shahar ichida siyrak */
+for (const [x, z] of [[10.2, 12.4], [14.2, 12.4]]) { put("cypress", x * T, z * T); busy.add(key(Math.round(x), Math.round(z))); }
+const nearWater = (i, j) => Math.abs(i - (riverC(j) - .5)) < 3.5;
+for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) { if (!free(i, j)) continue;
+  const forest = fbm(i * .18 + 3, j * .18), town = Math.max(Math.abs(i - 11), Math.abs(j - 14)) < 9;
+  const p = town ? .06 : sst(.48, .66, forest) * .85 + (nearWater(i, j) ? .04 : 0);
+  if (rnd() < p) { const n = 1 + (rnd() < .35 && !town ? 1 : 0); for (let k = 0; k < n; k++) put("tree" + Math.floor(rnd() * 6), (i + (rnd() - .5) * .7) * T, (j + (rnd() - .5) * .7) * T); busy.add(key(i, j)); }
+  else if (rnd() < .12) put("bush" + Math.floor(rnd() * 3), (i + (rnd() - .5) * .5) * T, (j + (rnd() - .5) * .5) * T, -.3);
+  else if (rnd() < .05) put("rock" + Math.floor(rnd() * 3), (i + (rnd() - .5) * .5) * T, (j + (rnd() - .5) * .5) * T, -.5); }
+/* qamish: suv bo'yida, ko'prik yonida emas */
+for (let j = 1; j < N - 1; j++) { if (Math.abs(j - 15) < 2) continue; const c = riverC(j); for (const [i, side] of [[c - 2, -1], [c + 1, 1]]) if (rnd() < .5) put("reed" + (j & 1), (i - .15 * side + (rnd() - .5) * .3) * T, (j + (rnd() - .5) * .6) * T, -.4); }
+for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) if (ground[i][j] == "grass" && !busy.has(key(i, j)) && rnd() < .6) put("tuft" + Math.floor(rnd() * 4), (i + (rnd() - .5) * .4) * T, (j + (rnd() - .5) * .4) * T, -.9);
+for (const [x, z, k] of [[12.1, 16, 0], [8, 15.2, 1], [12, 20.5, 2], [17.5, 15.1, 0], [11.9, 24, 1]]) put("person" + k, x * T, z * T);
+objs.sort((a, b) => a.d - b.d);
+
+/* rasmlarni yuklash */
+let A, img = {};
+fetch("sprites/atlas.json").then(r => r.json()).then(a => { A = a; const names = Object.keys(a.sprites); let left = 0;
+  for (const n of names) for (const f of a.sprites[n].sh ? [n, n + "_sh"] : [n]) { left++; const im = new Image(); im.onload = () => { if (!--left) { buildGround(); window.__ready = true; draw(); } }; im.src = "sprites/" + f + ".png"; img[f] = im; } });
+
+/* ---------- yer rasmi: bir marta ---------- */
+let GB, OX, OY; /* GB: butun xarita yer rasmi; OX, OY: dunyo (0,0) nuqtasining rasmdagi o'rni */
+const wx = (x, z) => x * A.ex[0] + z * A.ez[0], wy = (x, z) => x * A.ex[1] + z * A.ez[1];
+function layer(paint, blur = 0) { const c = document.createElement("canvas"); c.width = GB.width; c.height = GB.height; const q = c.getContext("2d");
+  q.fillStyle = "#000"; q.fillRect(0, 0, c.width, c.height); paint(q);
+  if (!blur) return q.getImageData(0, 0, c.width, c.height).data;
+  const d = document.createElement("canvas"); d.width = c.width; d.height = c.height; const r = d.getContext("2d"); r.fillStyle = "#000"; r.fillRect(0, 0, c.width, c.height); r.filter = `blur(${blur}px)`; r.drawImage(c, 0, 0); return r.getImageData(0, 0, c.width, c.height).data; }
+function diamond(q, i, j, k = 1) { const x = i * T, z = j * T, h = T / 2 * k; q.beginPath(); q.moveTo(OX + wx(x - h, z - h), OY + wy(x - h, z - h)); q.lineTo(OX + wx(x + h, z - h), OY + wy(x + h, z - h)); q.lineTo(OX + wx(x + h, z + h), OY + wy(x + h, z + h)); q.lineTo(OX + wx(x - h, z + h), OY + wy(x - h, z + h)); q.fill(); }
+function tiles(q, kind) { for (let s = -4; s < 2 * N + 4; s++) for (let i = -2; i < N + 2; i++) { const j = s - i; if (j < -2 || j >= N + 2) continue; const n = kind + (i & 1) + (j & 1), sp = A.sprites[n];
+  q.drawImage(img[n], OX + wx(i * T, j * T) - sp.ax, OY + wy(i * T, j * T) - sp.ay); } }
+function buildGround() {
+  const span = (N + 3) * T; OX = Math.ceil(-A.ez[0] * span) + 64; OY = 96;
+  GB = document.createElement("canvas"); GB.width = OX + Math.ceil(A.ex[0] * span) + 64; GB.height = OY + Math.ceil((A.ex[1] + A.ez[1]) * span);
+  const grass = layer(q => tiles(q, "grass")), dirt = layer(q => tiles(q, "dirt"));
+  const water = layer(q => { q.fillStyle = "#fff"; for (let j = -3; j < N + 3; j++) { const c = riverC(j); diamond(q, c - 1, j, 1.02); diamond(q, c, j, 1.02); } }, 26);
+  const roads = layer(q => { q.fillStyle = "#fff"; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (ground[i][j] == "road") diamond(q, i, j, .92); }, 7);
+  const farm = layer(q => { q.fillStyle = "#fff"; for (const [i, j] of fields) diamond(q, i, j, 1.08); }, 6);
+  /* katta rang dog'lari va xarita cheti: past aniqlikda hisoblanib, silliq kattalashtiriladi */
+  const L = 8, nw = Math.ceil(GB.width / L), nh = Math.ceil(GB.height / L), small = document.createElement("canvas"); small.width = nw; small.height = nh;
+  const sq = small.getContext("2d"), sd = sq.createImageData(nw, nh), det = A.ex[0] * A.ez[1] - A.ez[0] * A.ex[1];
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) { const px = x * L - OX, py = y * L - OY, X = (px * A.ez[1] - py * A.ez[0]) / det, Z = (py * A.ex[0] - px * A.ex[1]) / det, i = (y * nw + x) * 4;
+    const edge = Math.min(X + 1, Z + 1, N * T - 1 - X, N * T - 1 - Z) / T; /* xarita chetigacha masofa, katakda */
+    sd.data[i] = fbm(X * .07, Z * .07) * 255; sd.data[i + 1] = fbm(X * .3 + 9, Z * .3) * 255; sd.data[i + 2] = Math.max(0, Math.min(255, (edge + 1) / 4 * 255)); sd.data[i + 3] = 255; }
+  sq.putImageData(sd, 0, 0); const noise = layer(q => { q.imageSmoothingQuality = "high"; q.drawImage(small, 0, 0, GB.width, GB.height); });
+  const gq = GB.getContext("2d"), out = gq.createImageData(GB.width, GB.height), o = out.data, GW = GB.width;
+  for (let p = 0; p < o.length; p += 4) {
+    const n = noise[p] / 255, fine = noise[p + 1] / 255, edge = noise[p + 2] / 255, w = water[p] / 255, rd = roads[p] / 255, fm = farm[p] / 255;
+    /* o't: qurg'oq sarg'ish va to'q yashil dog'lar, suv yonida to'qroq */
+    let r = grass[p], gg = grass[p + 1], b = grass[p + 2];
+    const dry = sst(.5, .75, n) * .4, lush = sst(.45, .25, n) * .35 + sst(.05, .3, w) * .45, f = .9 + (fine - .5) * .25;
+    r = (r * (1 - dry) + 178 * dry) * f * (1 - lush * .3); gg = (gg * (1 - dry) + 160 * dry) * f * (1 - lush * .12); b = (b * (1 - dry) + 92 * dry) * f * (1 - lush * .35);
+    /* dala ostidagi shudgor */
+    const fa = sst(.35, .6, fm) * .9; r += (dirt[p] * .78 - r) * fa; gg += (dirt[p + 1] * .7 - gg) * fa; b += (dirt[p + 2] * .62 - b) * fa;
+    /* yo'l: tuproq, cheti biroz to'q, o'rtasi oqish (oyoq izi) */
+    const ra = sst(.32, .55, rd); if (ra > 0) { const k = 1 + sst(.75, 1, rd) * .1 - (1 - Math.abs(ra - .5) * 2) * .15;
+      r += (dirt[p] * k - r) * ra; gg += (dirt[p + 1] * k - gg) * ra; b += (dirt[p + 2] * k - b) * ra; }
+    /* qirg'oq: qum, ho'l qum, keyin suv (sayozdan chuqurga) */
+    const sand = sst(.2, .36, w); if (sand > 0) { const wet = 1 - sst(.36, .47, w) * .35; r += (dirt[p] * 1.05 * wet - r) * sand; gg += (dirt[p + 1] * 1.03 * wet - gg) * sand; b += (dirt[p + 2] * .95 * wet - b) * sand; }
+    const wa = sst(.45, .5, w); if (wa > 0) { const deep = sst(.5, .85, w), rip = (fine - .5) * 26 + (n - .5) * 14, sky = 1 - (p / 4 % GW) / GW * .12;
+      r += ((96 - deep * 66 + rip) * sky - r) * wa; gg += ((130 - deep * 54 + rip) * sky - gg) * wa; b += ((114 - deep * 22 + rip * .8) * sky - b) * wa;
+      const lip = 1 - Math.abs(w - .505) / .02; if (lip > 0) { r += (225 - r) * lip * .3; gg += (222 - gg) * lip * .3; b += (205 - b) * lip * .3; } }
+    /* xarita cheti uzoqlik tumaniga singadi */
+    const e = sst(0, 1, edge); o[p] = HAZE[0] + (r - HAZE[0]) * e; o[p + 1] = HAZE[1] + (gg - HAZE[1]) * e; o[p + 2] = HAZE[2] + (b - HAZE[2]) * e; o[p + 3] = 255; }
+  gq.putImageData(out, 0, 0);
+}
+
+/* ---------- kamera va chizish ---------- */
+let zoom = +(new URLSearchParams(location.search).get("z") || .9), cx = 13 * T, cz = 11 * T, W, H, SH;
+function proj(x, z) { return [wx(x - cx, z - cz), wy(x - cx, z - cz)]; }
+function blit(q, name, x, z) { const s = A.sprites[name.replace("_sh", "")], [px, py] = proj(x, z); q.drawImage(img[name], px * zoom + W / 2 - s.ax * zoom, py * zoom + H / 2 - s.ay * zoom, s.w * zoom, s.h * zoom); }
+function draw() {
+  const dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high"; g.fillStyle = `rgb(${HAZE})`; g.fillRect(0, 0, W, H);
+  const [gx, gy] = proj(0, 0); g.drawImage(GB, gx * zoom + W / 2 - OX * zoom, gy * zoom + H / 2 - OY * zoom, GB.width * zoom, GB.height * zoom);
+  /* soyalar: qora rasmlar bitta qatlamga yig'iladi, ustma-ust tushganda qorayib ketmaydi */
+  if (!SH) SH = document.createElement("canvas"); SH.width = cv.width; SH.height = cv.height; const sq = SH.getContext("2d"); sq.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const o of objs) if (A.sprites[o.name].sh) blit(sq, o.name + "_sh", o.x, o.z);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .46; g.filter = "blur(1px)"; g.drawImage(SH, 0, 0); g.restore();
+  for (const o of objs) blit(g, o.name, o.x, o.z);
+  /* rang tuzatish: iliq kunduzgi yorug'lik va chetlarda yengil qorayish */
+  g.save(); g.globalCompositeOperation = "soft-light"; g.fillStyle = "rgba(255,200,140,.4)"; g.fillRect(0, 0, W, H); g.restore();
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .45, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, "rgba(40,30,20,0)"); vg.addColorStop(1, "rgba(40,30,20,.28)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+let drag = null;
+cv.addEventListener("pointerdown", e => drag = [e.clientX, e.clientY]); addEventListener("pointerup", () => drag = null);
+addEventListener("pointermove", e => { if (!drag || !A) return; const dx = (e.clientX - drag[0]) / zoom, dy = (e.clientY - drag[1]) / zoom; drag = [e.clientX, e.clientY];
+  const [ax, ay] = A.ex, [bx, by] = A.ez, det = ax * by - bx * ay; cx -= (dx * by - dy * bx) / det; cz -= (dy * ax - dx * ay) / det; draw(); });
+addEventListener("wheel", e => { zoom = Math.max(.35, Math.min(2, zoom * (1 - Math.sign(e.deltaY) * .1))); draw(); });
+addEventListener("resize", () => A && draw());
+</script>
+</body>
+</html>
