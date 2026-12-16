@@ -53,7 +53,7 @@ window.bakeAll = () => {
     out.sprites[`${k}_${q}_${w ? 1 : 0}`] = {img, lit, lights}; }
   /* daraxt va qoyalar: o'yindagi treeSp/rockSp o'lchami, eni 104*K, bo'yi (HD+40)*K, katak markazi (36*K, (HD+16)*K) */
   const small = (id, win, fn) => { const [s, g] = build(id, 0, win, fn), Wd = 104 * K, Ht = (HD + 40) * K, cx = 36 * K, cy = (HD + 16) * K;
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .28})); c.receiveShadow = true; c.position.y = .003; s.add(c);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .2})); c.receiveShadow = true; c.position.y = .003; s.add(c);
     if (win) g.traverse(o => { if (o.isMesh) o.material = snowy(o.material); });
     Object.assign(cam, {left: -cx / PPU, right: (Wd - cx) / PPU, top: cy / PPU, bottom: -(Ht - cy) / PPU}); cam.updateProjectionMatrix(); renderer.setSize(Wd, Ht, false); renderer.render(s, cam);
     out.sprites[id] = {img: renderer.domElement.toDataURL("image/png"), lit: null, lights: []}; };

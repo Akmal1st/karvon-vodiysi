@@ -54,9 +54,9 @@ export const MODELS = {
     const bush = new THREE.IcosahedronGeometry(1, 1); many(bush, M.color(0xffffff, .85), pts.length, (o, i) => { o.position.set(pts[i][0], .06 + r * .8, pts[i][1]); o.scale.set(r, r * .9, r); const c = new THREE.Color(0x5f8f45); c.offsetHSL(0, 0, (rnd() - .5) * .1); return c; });
     if (q >= 2) many(new THREE.IcosahedronGeometry(.035, 1), M.color(0xfbfaf4, .9), pts.length * (q == 3 ? 4 : 2), (o, i) => { const [x, z] = pts[i % pts.length]; o.position.set(x + (rnd() - .5) * r * 1.6, .08 + r * (1 + rnd() * .6), z + (rnd() - .5) * r * 1.6); }); } },
   bog: {s: 2, variants: 4, field: true, build(q, win) { plot(2, M.dirt); for (const [x, z] of [[-1.2, -1.2], [.1, -1.3], [1.25, -1.1], [-1.2, .05], [.05, 0], [1.2, .15], [-1.1, 1.3], [.2, 1.3], [1.3, 1.3]]) {
-      if (win) { tree(x, z, .75, 0, {bare: true}); continue; } tree(x, z, .75, q == 0 ? 0xf0b5c2 : 0x5f9a44);
+      if (win) { tree(x, z, .75, 0x7d6e5e); continue; } tree(x, z, .75, q == 0 ? 0xf0b5c2 : 0x5f9a44);
       if (q == 3) for (let i = 0; i < 7; i++) sphere(x + (rnd() - .5) * .6, .85 + rnd() * .45, z + (rnd() - .5) * .6, .05, M.color(0xff9a3c, .6)); } } },
-  tut: {s: 2, variants: 4, field: true, build(q, win) { plot(2, M.dirt); for (const [x, z] of [[-1.3, -1.2], [-1.3, 0], [-1.3, 1.2], [0, 1.4], [1.3, 1.4]]) win ? tree(x, z, .8, 0, {bare: true}) : tree(x, z, .8, 0x4c8a4a);
+  tut: {s: 2, variants: 4, field: true, build(q, win) { plot(2, M.dirt); for (const [x, z] of [[-1.3, -1.2], [-1.3, 0], [-1.3, 1.2], [0, 1.4], [1.3, 1.4]]) tree(x, z, .8, win ? 0x7d6e5e : 0x4c8a4a);
     hut(-.4, -1.5, 1.6, .7, 1.25, M.sand, {door: .3, wz: [1.1], wx: [-.6]}); shed(-.5, -1.6, 1.7, .8, 1.25, 1.55, M.straw);
     for (let i = 0; i <= q; i++) sphere(1.75, .1 + i * .02, .9 - i * .2, .09, M.color(0xf8f2e2), 1.3); } },
   sigir: {s: 2, build(q, win) { plot(2, M.dirt); box(-1.75, -1.75, .6, -.25, 0, 1.1, M.clayW, .05); shed(-1.85, -1.85, .7, -.15, 1.05, 1.5, M.darkwood); doorAt("z", -.6, .7, .85, -.25, M.wood); windowAt("x", -1.0, .25, .6, .2, .6);
@@ -120,7 +120,8 @@ export function treeModel(q, sea) { const win = sea == 3, x = 0, z = 0;
     add(g, leafMat, 0, .3, 0); return; }
   if (q == 5) { const c = [0x7f9a4a, 0x6f8c44, 0xa5864a, 0x8a8a70][sea]; crown(-.12, .25, 0, .34, c, 3, .7); crown(.2, .2, .12, .26, c, 2, .7); if (sea == 0) for (let i = 0; i < 10; i++) sphere((rnd() - .5) * .6, .3 + rnd() * .2, (rnd() - .5) * .5, .035, M.color(0xf7d3dd)); return; }
   const s = q == 2 ? 1.6 : q == 4 ? 1.1 : 1.3;
-  if (win) { tree(x, z, s, 0, {bare: true}); return; }
+  /* qish: yalang'och shoxlar uzoqdan kulrang-jigarrang toj bo'lib ko'rinadi, ustida qor */
+  if (win) { tree(x, z, s, 0x7d6e5e); return; }
   tree(x, z, s, LEAF[q == 2 ? 2 : 0][sea] ?? 0x5d8a3c); if (sea == 0 && q != 2) for (let i = 0; i < 14; i++) sphere((rnd() - .5) * .8 * s, (1.1 + rnd() * .6) * s, (rnd() - .5) * .8 * s, .04, M.color(0xf0c4cf)); }
 /* qoyalar: q shakl, ore=1 temir (qizg'ish) */
 export function rockModel(q, ore) { const m = ore ? M.redrock : M.rock, n = 3 + q % 2; rock(-.1, -.15, .7 + q * .04, m, 1.9 + (q & 1) * .4, q * 3 + 1, true);
