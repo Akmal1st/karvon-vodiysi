@@ -94,7 +94,7 @@ function sim(d){G.t+=d;for(const b of[...G.b]){work(b,d);if(b.fire){const w=G.b.
  const n=Math.floor(G.t);if(n!=lastDay){lastDay=n;day();if(n%SD==0){terrDirty=true;note([["Bahor keldi","Наступила весна"],["Yoz keldi. Qurg'oqchilik va yong'indan ehtiyot bo'ling.","Лето. Берегитесь засухи и пожаров."],["Kuz keldi. Qishga o'tin va non g'amlang.","Осень. Запасите дрова и хлеб на зиму."],["Qish keldi. Dalalar dam oladi.","Зима. Поля отдыхают."]][season()])}}}
 function canPlace(k,x,y){const D=B[k];if(D.brush){if(!ok(x,y))return 0;const i=ix(x,y);return!occ[i]&&!(G.ov[i]&D.brush)&&G.terr[i]<2&&!(D.brush==2&&G.terr[i]==1)}
  for(let j=0;j<D.s;j++)for(let i=0;i<D.s;i++){if(!ok(x+i,y+j))return 0;const c=ix(x+i,y+j);if(occ[c]||G.terr[c]||G.ov[c])return 0}return nearOK(k,x,y)}
-function build(k,x,y){const D=B[k];if(!canPlace(k,x,y)||!has(D.c))return false;pay(D.c);if(D.brush){G.ov[ix(x,y)]|=D.brush;G.tree[ix(x,y)]=0}else{const b={id:G.id++,k,x,y,pg:0,q:(x*7+y*3)%4};G.b.push(b);for(const[i,j]of cells(b))G.tree[ix(i,j)]=0}recalc();return true}
+function build(k,x,y){const D=B[k];if(!canPlace(k,x,y)||!has(D.c))return false;pay(D.c);if(D.brush){G.ov[ix(x,y)]|=D.brush;G.tree[ix(x,y)]=0}else{const b={id:G.id++,k,x,y,pg:0,q:(x*7+y*3)%4,born:time};G.b.push(b);for(const[i,j]of cells(b))G.tree[ix(i,j)]=0}recalc();return true}
 /* save */
 const KEY="karvon-vodiysi-1";const pack=()=>{const{raiders,...r}=G;return JSON.stringify({...r,raiders:[],res:Object.fromEntries(rat(G.res).map(([k,v])=>[k,+v.toFixed(2)])),b:G.b.map(({id,k,x,y,pg,q,l,off,pri,run,fire})=>({id,k,x,y,pg:+pg.toFixed(3),q,l,off,pri,run,fire})),guards:G.guards.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),hp:q.hp}))})};
 function save(){try{localStorage.setItem(KEY,pack());return true}catch{return false}}

@@ -22,6 +22,7 @@ O'yin brauzerda saqlanadi. Boshqa qurilmaga menyudagi saqlash kodi orqali o'tkaz
 | `src/data.js` | Binolar, resurslar, kashfiyotlar, vazifalar va tarjimalar |
 | `src/art.js` | Kod bilan chizilgan grafika |
 | `src/sim.js` | Xarita, iqtisod, ofatlar, hujumlar, saqlash |
+| `src/land.js` | Yer, daryo, yo'llar, kecha-kunduz yorug'ligi |
 | `src/ui.js` | Chizish, panellar, boshqaruv |
 | `src/page.html` | Sahifa va uslublar |
 
