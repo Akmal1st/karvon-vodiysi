@@ -12,16 +12,16 @@ const priceLine = ui.match(/const price=[^\n]*?risk=c=>[^;]*;/);
 if (!priceLine) throw new Error("ui.js: price/risk topilmadi");
 
 const BOT = String.raw`
-const LOG={};
+const LOG={},NOEXT=globalThis.NOEXT;
 function note(t){const k=t[0];LOG[k]=(LOG[k]||0)+1}
 function sfx(){}
 /* ---------- ui.js dagi amallar (A.*) nusxasi ---------- */
 const act={
- ext(b){if(G.res.tanga>=10){G.res.tanga-=10;b.fire=0;b.wf=0;return true}},
+ ext(b){if(G.res.tanga>=25){G.res.tanga-=25;b.fire=0;b.wf=0;return true}},
  up(b){const c={brick:15,wood:10};if(G.tech.uy2&&!b.l&&has(c)){pay(c);b.l=1;recalc();return true}},
  hire(f){const c={arms:1,tanga:40};if(has(c)&&G.guards.length<cnt("qorgon")*5){pay(c);G.guards.push({x:f.x+1,y:f.y+2.2,hp:60});return true}},
  deal(v){const o=G.offers[v];if(o&&has(o.give)){INC.offers+=(o.get.tanga||0)-(o.give.tanga||0);pay(o.give);gain(o.get);G.offers.splice(v,1);return true}},
- send(v){const c=CITY[v];if(!has(c.g)||G.exp.some(e=>e.c==v))return;pay(c.g);G.sent++;G.exp.push({c:+v,end:G.t+c.d,m:Math.round(c.m*(G.tech.yol?1.2:1)),lost:Math.random()<risk(c)});return true},
+ send(v){const c=CITY[v];if(!has(c.g)||G.exp.some(e=>e.c==v))return;pay(c.g);G.sent++;G.exp.push({c:+v,end:G.t+c.d,m:Math.round(c.m*(G.tech.yol?1.2:1)*G.cm[v]),lost:Math.random()<risk(c)});G.cm[v]*=.8;return true},
  sell(k){if(G.res[k]>=5){INC.market+=price(k,0);G.res.tanga+=price(k,0);G.res[k]-=5;G.pr[k]*=.965;return true}},
  buy(k){const p=price(k,1);if(G.res.tanga>=p&&G.res[k]<=cap()-5){G.res.tanga-=p;G.res[k]+=5;G.pr[k]*=1.035;return true}},
  tech(k){if(!G.tech[k]&&G.sci>=TECH[k].c){G.sci-=TECH[k].c;G.tech[k]=1;recalc();return true}},
@@ -87,7 +87,7 @@ function want(){const w=[],c=k=>cnt(k),pop=G.pop;
  for(const it of w.slice(0,3)){const k=Array.isArray(it)?it[0]:it;for(const[r,v]of rat(B[k].c))if(G.res[r]<v&&SRC[r]&&c(SRC[r])<4+Math.floor(pop/40)){w.splice(w.indexOf(it),0,SRC[r]);STATS.short[r]=(STATS.short[r]||0)+1;break}}
  return w}
 function decide(){while(act.claim());
- for(const b of G.b)if(b.fire&&b.fire>.15)act.ext(b);
+ if(!NOEXT)for(const b of G.b)if(b.fire&&b.fire>.15)act.ext(b);
  /* uy kengaytirish */if(G.tech.uy2&&G.beds-G.pop<3)for(const h of G.b)if(h.k=="uy"&&!h.l&&act.up(h))break;
  /* qurilish: kuniga 2 tagacha */
  let built=0;for(const it of want()){if(built>=2)break;const[k,near]=Array.isArray(it)?it:[it];const D=B[k];
@@ -96,22 +96,22 @@ function decide(){while(act.claim());
  if(G.q==2)digAriq(12);
  /* ilm */for(const k of TORDER)if(act.tech(k))break;
  /* navkar */const f=G.b.find(b=>b.k=="qorgon");if(f)while(act.hire(f));
- /* karvon */const kv=G.b.filter(b=>b.k=="karvon"&&b.on&&b.wk).length;if(kv){for(let i=CITY.length-1;i>=0;i--)if(G.exp.length<kv*2&&act.send(i))STATS.sent[i]=(STATS.sent[i]||0)+1}
+ /* karvon */const kv=G.b.filter(b=>b.k=="karvon"&&b.on&&b.wk).length;if(kv){for(let i=CITY.length-1;i>=0;i--)if(G.exp.length<kv*2&&CITY[i].m*G.cm[i]>rat(CITY[i].g).reduce((x,[k,n])=>x+P0[k]*n,0)*1.2&&act.send(i))STATS.sent[i]=(STATS.sent[i]||0)+1}
  G.offers.forEach((o,i)=>{const v=x=>rat(x).reduce((a,[k,n])=>a+(k=="tanga"?n:P0[k]*n),0),gk=rat(o.give)[0][0];if(v(o.get)>v(o.give)*1.05&&(gk=="tanga"?G.res.tanga>300:G.res[gk]>cap()*.5))act.deal(i)});
  /* bozor */if(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)){for(const k of GOODS)while(G.res[k]>cap()-6&&act.sell(k));
   if(foodStock()<FOODDAY()*4)for(const k of["bread","fruit"])if(act.buy(k))break;
   if(G.res.wood<5&&(season()==2||season()==3))act.buy("wood")}}
 
 /* ---------- ishga tushirish ---------- */
-const INC={tax:0,caravan:0,market:0,quest:0,offers:0,bounty:0,stolen:0,spent:0};
-const STATS={short:{},inc:INC,hits:0,kills:0,built:{},sent:{},qday:[],snap:[],hungry:0,cold:0,lowMood:0,raids:[],minT:1e9,broke:0};
+const INC={tax:0,caravan:0,market:0,quest:0,offers:0,bounty:0,stolen:0,upkeep:0};
+const STATS={debt:0,short:{},inc:INC,hits:0,kills:0,built:{},sent:{},qday:[],snap:[],hungry:0,cold:0,lowMood:0,raids:[],minT:1e9,broke:0};
 function run(seed,peace,years){Math.random=rnd(seed*7919+1);newGame(peace,seed);lastDay=2;
  const days=years*YD;let lq=0;
  for(let d=0;d<days;d++){decide();
   const r0=G.raidN,ex=G.exp.slice(),nr=G.raiders.length;
   const tx=G.pop*[.06,.12,.2][G.tax]*(.5+G.mood/100)*(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)?1.35:1);
   let t0=G.res.tanga;for(let i=0;i<10;i++){sim(.1);for(const f of fx)if(f.r=="tanga"){if(f.n<0){INC.stolen-=f.n;STATS.hits++}else{INC.bounty+=f.n;STATS.kills++}}fx.length=0;U.length=0}
-  INC.tax+=tx;for(const e of ex)if(!G.exp.includes(e))INC.caravan+=e.lost?Math.round(e.m*.25):e.m;
+  INC.tax+=tx;INC.upkeep+=upkeep();if(G.why.debt)STATS.debt++;for(const e of ex)if(!G.exp.includes(e))INC.caravan+=e.lost?Math.round(e.m*.25):e.m;
   if(G.q!=lq){for(let q=lq;q<G.q;q++)STATS.qday[q]=Math.floor(G.t);lq=G.q}
   const fd=foodStock();if(G.why.food<0)STATS.hungry++;if(G.why.cold<0)STATS.cold++;if(G.mood<40)STATS.lowMood++;
   if(G.res.tanga<5)STATS.broke++;
@@ -126,7 +126,7 @@ function run(seed,peace,years){Math.random=rnd(seed*7919+1);newGame(peace,seed);
 `;
 
 function play(seed, peace, years) {
-  const ctx = vm.createContext({ console, localStorage: { setItem() {}, getItem() { return null } }, document: {}, performance: { now: () => 0 } });
+  const ctx = vm.createContext({ NOEXT: process.argv.includes("--noext"), console, localStorage: { setItem() {}, getItem() { return null } }, document: {}, performance: { now: () => 0 } });
   const code = "{\n" + read("data.js") + read("sim.js") + priceLine[0] + BOT + "\nglobalThis.__r=run(" + seed + "," + peace + "," + years + ");}";
   vm.runInContext(code, ctx, { filename: "bot-bundle.js" });
   return ctx.__r;
@@ -146,7 +146,7 @@ if (require.main === module) {
   console.log("Yil oxirida (mediana): yil, aholi, kayfiyat, tanga, vazifa, ovqat, o'tin, ilm");
   for (let y = 0; y < years; y++) { const s = res.map(r => r.snap[y]).filter(Boolean); const m = k => med(s.map(x => x[k])); console.log(`  ${y + 1}: ${m("pop")} ${m("mood")} ${m("tanga")} ${m("q")} ${m("food")} ${m("wood")} ${m("sci")}`) }
   const m = k => med(res.map(r => r[k]));
-  console.log(`Och kunlar ${m("hungry")}, sovuq kunlar ${m("cold")}, kayfiyat<40 kunlar ${m("lowMood")}, tangasiz kunlar ${m("broke")}`);
+  console.log(`Xarajat to'lanmagan kunlar ${m("debt")}, och kunlar ${m("hungry")}, sovuq kunlar ${m("cold")}, kayfiyat<40 kunlar ${m("lowMood")}, tangasiz kunlar ${m("broke")}`);
   console.log("Tanga manbalari (mediana, jami): " + Object.keys(res[0].inc).map(k => k + " " + Math.round(med(res.map(r => r.inc[k])))).join(", "));
   console.log("Xomashyo yetishmagan kunlar (mediana): " + ["wood","stone","brick"].map(k => k + " " + med(res.map(r => r.short[k] || 0))).join(", "));
   console.log(`Qaroqchi: o'ldirilgan ${m("kills")}, nishonga yetgan ${m("hits")}; kashfiyotlar ${m("techN")}/12`);

@@ -12,11 +12,13 @@ function newGame(peace,seed=Math.random()*1e9|0){const r=rnd(seed),T0=Array(N*N)
  for(let c=0;c<15;c++){const cx=r()*N,cy=r()*N;for(let i=0;i<17;i++){const x=Math.round(cx+(r()+r()-1)*4),y=Math.round(cy+(r()+r()-1)*4);if(ok(x,y)&&!T0[ix(x,y)]&&(Math.abs(x-15)>3||Math.abs(y-19)>3))tr[ix(x,y)]=1}}
  for(const[x,y]of[[8,18],[9,19],[8,20],[9,21],[10,20],[7,19],[8,22],[10,22],[7,21]])if(!T0[ix(x,y)])tr[ix(x,y)]=1;
  for(let y=16;y<24;y++)for(let x=11;x<22;x++){T0[ix(x,y)]=0;tr[ix(x,y)]=0}
- G={v:1,seed,peace,t:2,res:{tanga:260,wood:80,stone:45,brick:20,bread:60,milk:0,fruit:20,wheat:15,hide:0,cotton:0,cloth:0,cocoon:0,atlas:0,iron:0,arms:0},pop:7,mood:60,tax:1,sci:0,tech:{},q:0,terr:T0,ov:Array(N*N).fill(0),tree:tr,b:[],id:1,pr:Object.fromEntries(GOODS.map(k=>[k,1])),made:{},sent:0,exp:[],offers:[],offEnd:0,guards:[],raiders:[],raidAt:100,raidN:0,warned:0,drought:0,storm:0,grow:0,fed:1,why:{}};
+ G={v:1,seed,peace,t:2,res:{tanga:260,wood:80,stone:45,brick:20,bread:60,milk:0,fruit:20,wheat:15,hide:0,cotton:0,cloth:0,cocoon:0,atlas:0,iron:0,arms:0},pop:7,mood:60,tax:1,sci:0,tech:{},q:0,terr:T0,ov:Array(N*N).fill(0),tree:tr,b:[],id:1,pr:Object.fromEntries(GOODS.map(k=>[k,1])),made:{},sent:0,exp:[],offers:[],offEnd:0,guards:[],raiders:[],raidAt:100,raidN:0,cm:CITY.map(()=>1),warned:0,drought:0,storm:0,grow:0,fed:1,why:{}};
  const put=(k,x,y)=>G.b.push({id:G.id++,k,x,y,pg:0,q:(x*7+y*3)%4});
  put("saroy",14,17);put("uy",12,18);put("uy",18,21);put("wood",11,21);
  for(let x=11;x<20;x++)G.ov[ix(x,20)]|=1;for(const y of[18,19])G.ov[ix(13,y)]|=1;
  U=[];fx=[];recalc()}
+/* binolar xarajati: shahar kattalashgani sari boshqaruv qimmatlashadi */
+const upkeep=()=>(G.b.reduce((a,b)=>a+(b.on&&!b.off?(B[b.k].u??.06*(B[b.k].w||0)):0),0)+G.guards.length*.5)*(1+G.pop/100);
 const cap=()=>120+100*G.b.filter(b=>b.k=="ombor"&&b.on).length+(G.tech.omb?150:0);
 function cells(b){const s=B[b.k].s,a=[];for(let y=0;y<s;y++)for(let x=0;x<s;x++)a.push([b.x+x,b.y+y]);return a}
 function around(x,y,s){const a=[];for(let i=0;i<s;i++)a.push([x+i,y-1],[x+i,y+s],[x-1,y+i],[x+s,y+i]);return a.filter(p=>ok(...p))}
@@ -63,6 +65,8 @@ function day(){const s=season(),r=G.res,pop=G.pop;
  if(hungry&&lastWarn("h"))note(["Oziq-ovqat tugadi! Odamlar och.","Еда закончилась! Люди голодают."],1);
  if(cold&&lastWarn("c"))note(["O'tin yo'q, uylar sovuq!","Нет дров, в домах холодно!"],1);
  r.tanga+=pop*[.06,.12,.2][G.tax]*(.5+G.mood/100)*(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)?1.35:1);
+ const up=upkeep();const paid=r.tanga>=up;r.tanga=Math.max(0,r.tanga-up);if(!paid){w.debt=-15;G.mood+=-15*.12;if(lastWarn("d"))note(["Xazina bo'sh: binolar xarajatini to'lay olmayapmiz!","Казна пуста: нечем платить за содержание зданий!"],1)}
+ for(let i=0;i<CITY.length;i++)G.cm[i]+=(1-G.cm[i])*.03;
  jobs();if(pop>G.beds)G.pop--;else if(G.mood>42&&!hungry&&pop<G.beds){G.grow+=.2+G.mood/260;if(G.grow>=1){G.grow=0;G.pop++}}else if(G.mood<28&&pop>4&&Math.random()<.4)G.pop--;
  for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.8*b.wr*(.6+G.mood/150);
  for(const k of GOODS){G.pr[k]+=(1-G.pr[k])*.05+(Math.random()-.5)*.03}
@@ -74,22 +78,22 @@ function day(){const s=season(),r=G.res,pop=G.pop;
   if(Math.random()<(s==1?.035:.014)*(G.tech.ot?.5:1)){ignite(G.b[Math.random()*G.b.length|0])}}
  /* caravans */const kv=G.b.find(b=>b.k=="karvon"&&b.on&&b.wk);if(kv&&dd%SD==6)visitor(kv);if(G.offers.length&&G.t>G.offEnd)G.offers=[];
  /* raids */if(!G.peace){if(!G.warned&&G.t>G.raidAt-8){G.warned=1;note(["Qaroqchilar 8 kunda yetib keladi!","Разбойники будут через 8 дней!"],1);sfx(220,.4)}
-  if(G.t>=G.raidAt){G.raidN++;const n=Math.min(12,1+G.raidN+Math.floor(G.pop/30));for(let i=0;i<n;i++)spawnRaider();G.raidAt=G.t+55+Math.random()*25;G.warned=0;note(["Qaroqchilar hujum qildi!","Нападение разбойников!"],1,G.raiders[0])}}
+  if(G.t>=G.raidAt){G.raidN++;const n=Math.min(16,1+G.raidN+Math.floor(G.pop/20));for(let i=0;i<n;i++)spawnRaider();G.raidAt=G.t+55+Math.random()*25;G.warned=0;note(["Qaroqchilar hujum qildi!","Нападение разбойников!"],1,G.raiders[0])}}
  recalcLight();if(dd%2==0)save()}
 let ww={};const lastWarn=k=>{if(G.t-(ww[k]??-99)<10&&G.t>=(ww[k]??0))return false;ww[k]=G.t;return true};
 function recalcLight(){for(const b of G.b)if(b.k=="uy")b.cov=["quduq","choy","hammom","gul"].map(k=>G.b.some(c=>c.k==k&&c.on&&(c.wr??1)>.4&&dist(b,c)<=B[k].r))}
 function visitor(kv){const p=edgeRoute(kv)||[[kv.x,kv.y+2]];U.push({x:p[0][0],y:p[0][1],i:0,f:1,path:p,camel:1,hold:1});const pick=a=>a[Math.random()*a.length|0],o=[];const m=G.tech.yol?1.2:1;
  for(let i=0;i<3;i++){const a=pick(GOODS),n=pick([10,15,20]);if(i==0){const h=GOODS.slice().sort((x,y)=>G.res[y]*P0[y]-G.res[x]*P0[x])[Math.random()*3|0];o.push({give:{[h]:n},get:{tanga:Math.round(P0[h]*n*1.35*m)}})}else if(i==1)o.push({give:{tanga:Math.round(P0[a]*n*.75/m)},get:{[a]:n}});else{let b=pick(GOODS);while(b==a)b=pick(GOODS);o.push({give:{[b]:n},get:{[a]:Math.max(1,Math.round(P0[b]*n*1.2*m/P0[a]))}})}}
  G.offers=o;G.offEnd=G.t+14;note(["Karvon keldi! Takliflarni ko'ring.","Пришёл караван! Смотрите предложения."],0,0,"trade");sfx(520,.2)}
-function spawnRaider(){const t=G.b.filter(b=>b.k!="saroy"||G.b.length<3);const b=t[Math.random()*t.length|0],p=edgeRoute(b);if(!p)return;const h=34+G.raidN*4;G.raiders.push({x:p[0][0]+Math.random()*.5,y:p[0][1]+Math.random()*.5,i:0,f:1,path:p,hp:h,m:h,tid:b.id,cd:0})}
-function fight(d){const R0=G.raiders;for(const r of R0){if(r.gone)continue;if(r.back){if(step(r,d*2.2))r.gone=1;continue}if(r.lock>0){r.lock-=d;continue}if(step(r,d*1.7)){const b=G.b.find(b=>b.id==r.tid);const s=Math.min(G.res.tanga*.08,60);G.res.tanga-=s;fx.push({x:r.x,y:r.y,r:"tanga",n:-Math.round(s),a:0});if(b&&Math.random()<.45)ignite(b);r.path=r.path.slice().reverse();r.i=0;r.back=1}}
+function spawnRaider(){const t=G.b.filter(b=>b.k!="saroy"||G.b.length<3);const b=t[Math.random()*t.length|0],p=edgeRoute(b);if(!p)return;const h=34+G.raidN*6;G.raiders.push({x:p[0][0]+Math.random()*.5,y:p[0][1]+Math.random()*.5,i:0,f:1,path:p,hp:h,m:h,tid:b.id,cd:0})}
+function fight(d){const R0=G.raiders;for(const r of R0){if(r.gone)continue;if(r.back){if(step(r,d*2.2))r.gone=1;continue}if(r.lock>0){r.lock-=d;continue}if(step(r,d*1.7)){const b=G.b.find(b=>b.id==r.tid);const s=Math.min(G.res.tanga*.1,40+20*G.raidN);G.res.tanga-=s;fx.push({x:r.x,y:r.y,r:"tanga",n:-Math.round(s),a:0});const g=GOODS.filter(k=>G.res[k]>=5).sort((x,y)=>P0[y]-P0[x])[0];if(g)G.res[g]-=Math.min(G.res[g],15);if(b&&Math.random()<.6)ignite(b);r.path=r.path.slice().reverse();r.i=0;r.back=1}}
  const gm=G.tech.qilich?1.5:1;G.guards.forEach((q,n)=>{let t,bd=1e9;for(const r of R0)if(!r.gone){const e=Math.hypot(r.x-q.x,r.y-q.y);if(e<bd){bd=e;t=r}}
   if(!t){const f=G.b.filter(b=>b.k=="qorgon")[n/5|0];if(f){const a=f.x+.2+n%5*.4,b=f.y+2.2,e=Math.hypot(a-q.x,b-q.y);if(e>.1){q.x+=(a-q.x)/e*Math.min(e,d*2);q.y+=(b-q.y)/e*Math.min(e,d*2)}}q.hp=Math.min(60*gm,q.hp+d*4);return}
   if(bd>.7){q.x+=(t.x-q.x)/bd*d*2.5;q.y+=(t.y-q.y)/bd*d*2.5;q.f=(t.x-q.x)-(t.y-q.y)>0?1:-1}else{t.hp-=d*16*gm;t.lock=.2;q.hp-=d*8}});
  const dead=G.guards.length;G.guards=G.guards.filter(q=>q.hp>0);if(G.guards.length<dead)note(["Navkar halok bo'ldi","Воин погиб"],1);
  for(const b of G.b)if(b.k=="minora"&&b.wk&&b.on){b.cd=(b.cd||0)-d;if(b.cd<=0){const t=R0.find(r=>!r.gone&&Math.hypot(r.x-b.x,r.y-b.y)<5.5);if(t){b.cd=.45;t.hp-=11*(G.tech.yoy?1.6:1);fx.push({arrow:[b.x+.5,b.y+.5,t],a:0})}}}
  const n=R0.length;G.raiders=R0.filter(r=>{if(r.hp<=0){G.res.tanga+=12;fx.push({x:r.x,y:r.y,r:"tanga",n:12,a:0});return false}return!r.gone});if(n&&!G.raiders.length)note(["Hujum qaytarildi. Shahar tinch.","Нападение окончено. В городе спокойно."])}
-function sim(d){G.t+=d;for(const b of[...G.b]){work(b,d);if(b.fire){const w=G.b.some(c=>(c.k=="quduq"||c.k=="sardoba")&&dist(b,c)<=5);b.fire+=d*(w?-.12:.1);if(w&&!b.wf){b.wf=1;b.fire=.5}if(b.fire<=0){b.fire=0;b.wf=0;note([B[b.k].n[0]+": yong'in o'chirildi",B[b.k].n[1]+": пожар потушен"])}else if(b.fire>=1){note([B[b.k].n[0]+" yonib ketdi",B[b.k].n[1]+": сгорело"],1);destroy(b)}}}
+function sim(d){G.t+=d;for(const b of[...G.b]){work(b,d);if(b.fire){const w=G.b.some(c=>(c.k=="quduq"||c.k=="sardoba")&&dist(b,c)<=5);b.fire+=d*(w?-.06:.1);if(w&&!b.wf){b.wf=1;b.fire=Math.max(b.fire,.5)}if(b.fire>.3&&Math.random()<d*.12){const n=G.b.filter(c=>c!=b&&!c.fire&&dist(b,c)<=1.6);if(n.length)ignite(n[Math.random()*n.length|0])}if(b.fire<=0){b.fire=0;b.wf=0;note([B[b.k].n[0]+": yong'in o'chirildi",B[b.k].n[1]+": пожар потушен"])}else if(b.fire>=1){note([B[b.k].n[0]+" yonib ketdi",B[b.k].n[1]+": сгорело"],1);destroy(b)}}}
  fight(d);for(const e of[...G.exp])if(G.t>=e.end){G.exp=G.exp.filter(x=>x!=e);const c=CITY[e.c];if(e.lost){G.res.tanga+=Math.round(e.m*.25);note([c.n[0]+": karvon talandi, faqat "+Math.round(e.m*.25)+" tanga qaytdi",c.n[1]+": караван ограблен, вернулось "+Math.round(e.m*.25)],1)}else{G.res.tanga+=e.m;note([c.n[0]+" karvoni qaytdi: +"+e.m+" tanga",c.n[1]+": караван вернулся, +"+e.m+" монет"]);sfx(660,.2)}}
  const n=Math.floor(G.t);if(n!=lastDay){lastDay=n;day();if(n%SD==0){terrDirty=true;note([["Bahor keldi","Наступила весна"],["Yoz keldi. Qurg'oqchilik va yong'indan ehtiyot bo'ling.","Лето. Берегитесь засухи и пожаров."],["Kuz keldi. Qishga o'tin va non g'amlang.","Осень. Запасите дрова и хлеб на зиму."],["Qish keldi. Dalalar dam oladi.","Зима. Поля отдыхают."]][season()])}}}
 function canPlace(k,x,y){const D=B[k];if(D.brush){if(!ok(x,y))return 0;const i=ix(x,y);return!occ[i]&&!(G.ov[i]&D.brush)&&G.terr[i]<2&&!(D.brush==2&&G.terr[i]==1)}
@@ -98,4 +102,4 @@ function build(k,x,y){const D=B[k];if(!canPlace(k,x,y)||!has(D.c))return false;p
 /* save */
 const KEY="karvon-vodiysi-1";const pack=()=>{const{raiders,...r}=G;return JSON.stringify({...r,raiders:[],res:Object.fromEntries(rat(G.res).map(([k,v])=>[k,+v.toFixed(2)])),b:G.b.map(({id,k,x,y,pg,q,l,off,pri,run,fire})=>({id,k,x,y,pg:+pg.toFixed(3),q,l,off,pri,run,fire})),guards:G.guards.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),hp:q.hp}))})};
 function save(){try{localStorage.setItem(KEY,pack());return true}catch{return false}}
-function load(s){try{const d=JSON.parse(s);if(!d||d.v!=1||d.terr.length!=N*N||!Array.isArray(d.b)||d.b[0].k!="saroy"||d.b.some(b=>!B[b.k]||B[b.k].brush))return false;G=d;U=[];fx=[];lastDay=Math.floor(G.t);ww={};recalc();return true}catch{return false}}
+function load(s){try{const d=JSON.parse(s);if(!d||d.v!=1||d.terr.length!=N*N||!Array.isArray(d.b)||d.b[0].k!="saroy"||d.b.some(b=>!B[b.k]||B[b.k].brush))return false;if(!Array.isArray(d.cm))d.cm=CITY.map(()=>1);G=d;U=[];fx=[];lastDay=Math.floor(G.t);ww={};recalc();return true}catch{return false}}
