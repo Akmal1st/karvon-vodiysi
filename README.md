@@ -13,6 +13,13 @@ Daryodan ariq torting, dala va ustaxonalar quring, karvonlar jo'nating, qish, qu
 - Yo'l va ariqni barmoq yoki sichqoncha bilan chizing.
 - Kompyuterda: strelkalar xaritani suradi, probel pauza qiladi, Esc bekor qiladi.
 
+## O'rnatish
+
+O'yin GitHub Pages'dan ochilganda uni ilova kabi o'rnatish mumkin. O'rnatilgan o'yin bosh ekrandan ochiladi va internetsiz ham ishlaydi (barcha rasmlar birinchi ochilishda keshlanadi).
+
+- Android va kompyuterda (Chrome, Edge): menyudagi yoki bosh sahifadagi «O'yinni o'rnatish» tugmasi, yoki manzil satridagi o'rnatish belgisi.
+- iPhone va iPad'da (Safari): «Ulashish» tugmasi → «Bosh ekranga qo'shish».
+
 O'yin brauzerda saqlanadi. Boshqa qurilmaga menyudagi saqlash kodi orqali o'tkaziladi.
 
 ## Kod
@@ -25,8 +32,10 @@ O'yin brauzerda saqlanadi. Boshqa qurilmaga menyudagi saqlash kodi orqali o'tkaz
 | `src/land.js` | Yer, daryo, yo'llar, kecha-kunduz yorug'ligi |
 | `src/ui.js` | Chizish, panellar, boshqaruv |
 | `src/page.html` | Sahifa va uslublar |
+| `src/sw.js` | Internetsiz ishlash (service worker), `build.py` undan `sw.js` yasaydi |
+| `manifest.webmanifest`, `icons/` | O'rnatiladigan ilova nomi va belgilari |
 
-O'zgartirishdan keyin `python3 build.py` buyrug'i `index.html` ni qayta yig'adi.
+O'zgartirishdan keyin `python3 build.py` buyrug'i `index.html` va `sw.js` ni qayta yig'adi. `sw.js` ichidagi versiya fayllar o'zgarganda o'zi yangilanadi, shunda o'rnatilgan o'yin ham yangi versiyani oladi.
 
 ## Balans boti
 
