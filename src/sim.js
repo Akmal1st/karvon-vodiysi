@@ -64,7 +64,7 @@ function day(){const s=season(),r=G.res,pop=G.pop;
  if(cold&&lastWarn("c"))note(["O'tin yo'q, uylar sovuq!","Нет дров, в домах холодно!"],1);
  r.tanga+=pop*[.06,.12,.2][G.tax]*(.5+G.mood/100)*(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)?1.35:1);
  jobs();if(pop>G.beds)G.pop--;else if(G.mood>42&&!hungry&&pop<G.beds){G.grow+=.2+G.mood/260;if(G.grow>=1){G.grow=0;G.pop++}}else if(G.mood<28&&pop>4&&Math.random()<.4)G.pop--;
- for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.5*b.wr*(.6+G.mood/150);
+ for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.8*b.wr*(.6+G.mood/150);
  for(const k of GOODS){G.pr[k]+=(1-G.pr[k])*.05+(Math.random()-.5)*.03}
  for(let i=0;i<N*N;i++)if(G.tree[i]<0&&!occ[i]&&!G.ov[i]){if(++G.tree[i]==0)G.tree[i]=1}
  for(const b of G.b)if(b.k=="wood"&&!b.near)b.near=nearOK(b.k,b.x,b.y);

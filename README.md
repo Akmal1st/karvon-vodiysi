@@ -26,3 +26,7 @@ O'yin brauzerda saqlanadi. Boshqa qurilmaga menyudagi saqlash kodi orqali o'tkaz
 | `src/page.html` | Sahifa va uslublar |
 
 O'zgartirishdan keyin `python3 build.py` buyrug'i `index.html` ni qayta yig'adi.
+
+## Balans boti
+
+`node tools/bot.js [xaritalar=20] [yillar=8] [--peace] [--verbose]` o'yinni brauzersiz, bir nechta xaritada o'ynaydi va vazifalar qachon bajarilgani, aholi, tanga manbalari, ochlik va hujumlar haqida xulosa chiqaradi. Bot `src/data.js` va `src/sim.js` ni o'zgartirmasdan yuklaydi, faqat `ui.js` dagi tugma amallarini (sotish, karvon, navkar yollash va h.k.) takrorlaydi, shuning uchun ular o'zgarsa botni ham yangilash kerak.

@@ -42,7 +42,7 @@ road:{n:["Yo'l","Дорога"],d:["Binolarni saroy bilan bog'laydi. Suv ustida 
 ariq:{n:["Ariq","Арык"],d:["Daryodan suv olib keladi va 2 katakkacha yerni sug'oradi.","Ведёт воду от реки и поливает землю на 2 клетки вокруг."],s:1,cat:0,c:{tanga:2},brush:2},
 uy:{n:["Hovli","Дом"],d:["4 kishiga uy. Tadqiqotdan keyin ikki qavatli bo'ladi.","Жильё на 4 человек. После исследования можно надстроить этаж."],s:1,cat:0,c:{wood:10,tanga:5},w:0},
 wood:{n:["O'tinchi","Дровосек"],d:["Atrofdagi daraxtlarni kesadi, ular vaqt o'tib qayta o'sadi.","Рубит деревья рядом; со временем они вырастают снова."],s:1,cat:0,c:{tanga:20,wood:5},w:2,p:5,out:{wood:6},near:"tree",r:4},
-stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:3},near:"rock",r:2},
+stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:5},near:"rock",r:2},
 brick:{n:["Xumdon","Кирпичная печь"],d:["Daryo loyidan g'isht pishiradi.","Обжигает кирпич из речной глины."],s:1,cat:0,c:{tanga:30,wood:15,stone:10},w:2,p:6,in:{wood:1},out:{brick:3},near:"water",r:3},
 ombor:{n:["Ombor","Склад"],d:["Har bir mahsulotga +100 joy.","+100 места для каждого товара."],s:2,cat:0,c:{wood:30,stone:15,tanga:20},w:1},
 wheat:{n:["Bug'doyzor","Пшеничное поле"],d:["Sug'orilgan yerda tez o'sadi. Qishda dam oladi.","Быстро растёт на политой земле. Зимой отдыхает."],s:2,cat:1,c:{tanga:15,wood:5},w:2,p:15,out:{wheat:14},field:1},

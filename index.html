@@ -121,7 +121,7 @@ road:{n:["Yo'l","Дорога"],d:["Binolarni saroy bilan bog'laydi. Suv ustida 
 ariq:{n:["Ariq","Арык"],d:["Daryodan suv olib keladi va 2 katakkacha yerni sug'oradi.","Ведёт воду от реки и поливает землю на 2 клетки вокруг."],s:1,cat:0,c:{tanga:2},brush:2},
 uy:{n:["Hovli","Дом"],d:["4 kishiga uy. Tadqiqotdan keyin ikki qavatli bo'ladi.","Жильё на 4 человек. После исследования можно надстроить этаж."],s:1,cat:0,c:{wood:10,tanga:5},w:0},
 wood:{n:["O'tinchi","Дровосек"],d:["Atrofdagi daraxtlarni kesadi, ular vaqt o'tib qayta o'sadi.","Рубит деревья рядом; со временем они вырастают снова."],s:1,cat:0,c:{tanga:20,wood:5},w:2,p:5,out:{wood:6},near:"tree",r:4},
-stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:3},near:"rock",r:2},
+stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:5},near:"rock",r:2},
 brick:{n:["Xumdon","Кирпичная печь"],d:["Daryo loyidan g'isht pishiradi.","Обжигает кирпич из речной глины."],s:1,cat:0,c:{tanga:30,wood:15,stone:10},w:2,p:6,in:{wood:1},out:{brick:3},near:"water",r:3},
 ombor:{n:["Ombor","Склад"],d:["Har bir mahsulotga +100 joy.","+100 места для каждого товара."],s:2,cat:0,c:{wood:30,stone:15,tanga:20},w:1},
 wheat:{n:["Bug'doyzor","Пшеничное поле"],d:["Sug'orilgan yerda tez o'sadi. Qishda dam oladi.","Быстро растёт на политой земле. Зимой отдыхает."],s:2,cat:1,c:{tanga:15,wood:5},w:2,p:15,out:{wheat:14},field:1},
@@ -332,7 +332,7 @@ function day(){const s=season(),r=G.res,pop=G.pop;
  if(cold&&lastWarn("c"))note(["O'tin yo'q, uylar sovuq!","Нет дров, в домах холодно!"],1);
  r.tanga+=pop*[.06,.12,.2][G.tax]*(.5+G.mood/100)*(G.b.some(b=>b.k=="bozor"&&b.on&&b.wk)?1.35:1);
  jobs();if(pop>G.beds)G.pop--;else if(G.mood>42&&!hungry&&pop<G.beds){G.grow+=.2+G.mood/260;if(G.grow>=1){G.grow=0;G.pop++}}else if(G.mood<28&&pop>4&&Math.random()<.4)G.pop--;
- for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.5*b.wr*(.6+G.mood/150);
+ for(const b of G.b)if(b.k=="rasad"&&b.on&&!b.off)G.sci+=.8*b.wr*(.6+G.mood/150);
  for(const k of GOODS){G.pr[k]+=(1-G.pr[k])*.05+(Math.random()-.5)*.03}
  for(let i=0;i<N*N;i++)if(G.tree[i]<0&&!occ[i]&&!G.ov[i]){if(++G.tree[i]==0)G.tree[i]=1}
  for(const b of G.b)if(b.k=="wood"&&!b.near)b.near=nearOK(b.k,b.x,b.y);
