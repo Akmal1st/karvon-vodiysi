@@ -42,9 +42,9 @@ road:{n:["Yo'l","Дорога"],d:["Binolarni saroy bilan bog'laydi. Suv ustida 
 ariq:{n:["Ariq","Арык"],d:["Daryodan suv olib keladi va 2 katakkacha yerni sug'oradi.","Ведёт воду от реки и поливает землю на 2 клетки вокруг."],s:1,cat:0,c:{tanga:2},brush:2},
 uy:{n:["Hovli","Дом"],d:["4 kishiga uy. Tadqiqotdan keyin ikki qavatli bo'ladi.","Жильё на 4 человек. После исследования можно надстроить этаж."],s:1,cat:0,c:{wood:10,tanga:5},w:0},
 wood:{n:["O'tinchi","Дровосек"],d:["Atrofdagi daraxtlarni kesadi, ular vaqt o'tib qayta o'sadi.","Рубит деревья рядом; со временем они вырастают снова."],s:1,cat:0,c:{tanga:20,wood:5},w:2,p:5,out:{wood:6},near:"tree",r:4},
-stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:3},near:"rock",r:2},
+stone:{n:["Tosh koni","Каменоломня"],d:["Qoya yonida tosh qazadi.","Добывает камень возле скал."],s:1,cat:0,c:{tanga:30,wood:15},w:3,p:6,out:{stone:5},near:"rock",r:2},
 brick:{n:["Xumdon","Кирпичная печь"],d:["Daryo loyidan g'isht pishiradi.","Обжигает кирпич из речной глины."],s:1,cat:0,c:{tanga:30,wood:15,stone:10},w:2,p:6,in:{wood:1},out:{brick:3},near:"water",r:3},
-ombor:{n:["Ombor","Склад"],d:["Har bir mahsulotga +100 joy.","+100 места для каждого товара."],s:2,cat:0,c:{wood:30,stone:15,tanga:20},w:1},
+ombor:{u:.2,n:["Ombor","Склад"],d:["Har bir mahsulotga +100 joy.","+100 места для каждого товара."],s:2,cat:0,c:{wood:30,stone:15,tanga:20},w:1},
 wheat:{n:["Bug'doyzor","Пшеничное поле"],d:["Sug'orilgan yerda tez o'sadi. Qishda dam oladi.","Быстро растёт на политой земле. Зимой отдыхает."],s:2,cat:1,c:{tanga:15,wood:5},w:2,p:15,out:{wheat:14},field:1},
 novvoy:{n:["Novvoyxona","Пекарня"],d:["Bug'doydan tandir non yopadi.","Печёт лепёшки в тандыре."],s:1,cat:1,c:{tanga:25,stone:10,wood:10},w:2,p:4,in:{wheat:2},out:{bread:8}},
 sigir:{n:["Sigirxona","Коровник"],d:["Sigirlar bug'doy yeb, sut va teri beradi.","Коровы едят пшеницу и дают молоко и кожу."],s:2,cat:1,c:{tanga:50,wood:25},w:2,p:7,in:{wheat:2},out:{milk:6,hide:1}},
@@ -55,16 +55,16 @@ toquv:{n:["To'quvxona","Ткацкая"],d:["Paxtadan mato to'qiydi.","Ткёт 
 atlas:{n:["Atlas ustaxonasi","Мастерская атласа"],d:["Pilladan eng qimmat mato — atlas to'qiydi.","Делает из коконов атлас — самый дорогой товар."],s:1,cat:2,c:{tanga:90,brick:25,stone:10},w:3,p:7,in:{cocoon:2},out:{atlas:2}},
 iron:{n:["Temir koni","Железный рудник"],d:["Qizg'ish qoya yonida temir qazadi.","Добывает железо у рыжих скал."],s:1,cat:2,c:{tanga:60,wood:20,stone:15},w:3,p:8,out:{iron:2},near:"ore",r:2},
 temir:{n:["Temirchi","Кузница"],d:["Temir va teridan qurol yasaydi.","Куёт оружие из железа и кожи."],s:1,cat:2,c:{tanga:60,brick:20,stone:10},w:2,p:8,in:{iron:1,hide:1},out:{arms:1}},
-bozor:{n:["Bozor","Базар"],d:["Savdoni ochadi va soliq tushumini oshiradi.","Открывает торговлю и увеличивает налоги."],s:2,cat:2,c:{tanga:40,wood:25,stone:10},w:2},
-karvon:{n:["Karvonsaroy","Караван-сарай"],d:["Karvonlarni qabul qiladi va uzoq shaharlarga jo'natadi.","Принимает караваны и отправляет их в дальние города."],s:2,cat:2,c:{tanga:80,brick:30,wood:20},w:2},
+bozor:{u:.6,n:["Bozor","Базар"],d:["Savdoni ochadi va soliq tushumini oshiradi.","Открывает торговлю и увеличивает налоги."],s:2,cat:2,c:{tanga:40,wood:25,stone:10},w:2},
+karvon:{u:1.2,n:["Karvonsaroy","Караван-сарай"],d:["Karvonlarni qabul qiladi va uzoq shaharlarga jo'natadi.","Принимает караваны и отправляет их в дальние города."],s:2,cat:2,c:{tanga:80,brick:30,wood:20},w:2},
 quduq:{n:["Quduq","Колодец"],d:["5 katak atrofdagi uylarga suv beradi, yong'inni o'chiradi.","Даёт воду домам в 5 клетках, помогает тушить пожары."],s:1,cat:3,c:{tanga:15,stone:8},w:0,r:5},
-sardoba:{n:["Sardoba","Сардоба"],d:["Gumbazli suv ombori. 6 katak atrofda qurg'oqchilikdan asraydi.","Купольное водохранилище. Защищает от засухи в 6 клетках."],s:1,cat:3,c:{tanga:70,brick:25,stone:10},w:1,r:6},
-choy:{n:["Choyxona","Чайхана"],d:["6 katak atrofdagi uylarning kayfiyatini ko'taradi.","Поднимает настроение домам в 6 клетках."],s:1,cat:3,c:{tanga:50,wood:20,brick:5},w:2,r:6},
-hammom:{n:["Hammom","Баня"],d:["Sog'liq va kayfiyat. Daryo yoki ariq yonida quriladi.","Здоровье и настроение. Нужна река или арык рядом."],s:1,cat:3,c:{tanga:70,brick:20,stone:15},w:2,r:7,near:"wet"},
+sardoba:{u:.3,n:["Sardoba","Сардоба"],d:["Gumbazli suv ombori. 6 katak atrofda qurg'oqchilikdan asraydi.","Купольное водохранилище. Защищает от засухи в 6 клетках."],s:1,cat:3,c:{tanga:70,brick:25,stone:10},w:1,r:6},
+choy:{u:.4,n:["Choyxona","Чайхана"],d:["6 katak atrofdagi uylarning kayfiyatini ko'taradi.","Поднимает настроение домам в 6 клетках."],s:1,cat:3,c:{tanga:50,wood:20,brick:5},w:2,r:6},
+hammom:{u:.8,n:["Hammom","Баня"],d:["Sog'liq va kayfiyat. Daryo yoki ariq yonida quriladi.","Здоровье и настроение. Нужна река или арык рядом."],s:1,cat:3,c:{tanga:70,brick:20,stone:15},w:2,r:7,near:"wet"},
 gul:{n:["Gulzor","Цветник"],d:["Kichik bezak, 4 katak atrofga quvonch.","Небольшое украшение, радует дома в 4 клетках."],s:1,cat:3,c:{tanga:20},w:0,r:4},
-rasad:{n:["Rasadxona","Обсерватория"],d:["Olimlar ilm to'playdi va kashfiyotlar ochadi.","Учёные копят знания и делают открытия."],s:2,cat:3,c:{tanga:100,brick:30,stone:20},w:3},
-minora:{n:["Qorovul minorasi","Сторожевая башня"],d:["5 katakkacha qaroqchilarga o'q uzadi.","Стреляет по разбойникам на 5 клеток."],s:1,cat:4,c:{tanga:50,stone:25,wood:10},w:1,r:5},
-qorgon:{n:["Qo'rg'on","Крепость"],d:["5 tagacha navkar yollash mumkin.","Здесь можно нанять до 5 воинов."],s:2,cat:4,c:{tanga:80,stone:40,brick:20},w:0}};
+rasad:{u:1.5,n:["Rasadxona","Обсерватория"],d:["Olimlar ilm to'playdi va kashfiyotlar ochadi.","Учёные копят знания и делают открытия."],s:2,cat:3,c:{tanga:100,brick:30,stone:20},w:3},
+minora:{u:.4,n:["Qorovul minorasi","Сторожевая башня"],d:["5 katakkacha qaroqchilarga o'q uzadi.","Стреляет по разбойникам на 5 клеток."],s:1,cat:4,c:{tanga:50,stone:25,wood:10},w:1,r:5},
+qorgon:{u:1,n:["Qo'rg'on","Крепость"],d:["5 tagacha navkar yollash mumkin.","Здесь можно нанять до 5 воинов."],s:2,cat:4,c:{tanga:80,stone:40,brick:20},w:0}};
 const ORDER=["novvoy","wheat","sigir","bog","wood","quduq","stone","brick","choy","bozor"];
 const SEA=[["Bahor","Весна"],["Yoz","Лето"],["Kuz","Осень"],["Qish","Зима"]];
 const TECH={
