@@ -12,6 +12,7 @@ const priceLine = ui.match(/const price=[^\n]*?risk=c=>[^;]*;/);
 if (!priceLine) throw new Error("ui.js: price/risk topilmadi");
 
 const BOT = String.raw`
+let time=0;/* ui.js dagi animatsiya vaqti, build() uni ishlatadi */
 const LOG={},NOEXT=globalThis.NOEXT;
 function note(t){const k=t[0];LOG[k]=(LOG[k]||0)+1}
 function sfx(){}
