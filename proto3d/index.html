@@ -128,13 +128,16 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfdde6);
-scene.fog = new THREE.Fog(0xcfdde6, 95, 190);
+scene.fog = null;
 
-/* 2.5D kamera: qiya, tor burchakli perspektiva */
-const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 1, 400);
+/* izometrik kamera: ortografik, 45 daraja burilgan, 2:1 nisbat (atan(0.5) qiyalik) */
+let zoom = 13;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
 const target = new THREE.Vector3(1, 0, 1);
-function placeCam(az = Math.PI / 4, el = .72, dist = 78) { camera.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist); camera.lookAt(target); }
-placeCam();
+function frame() { const a = innerWidth / innerHeight; camera.left = -zoom * a; camera.right = zoom * a; camera.top = zoom; camera.bottom = -zoom; camera.updateProjectionMatrix(); }
+function placeCam(az = Math.PI / 4, el = Math.asin(Math.tan(Math.PI / 6)), dist = 120) { camera.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist); camera.lookAt(target); }
+frame(); placeCam();
+addEventListener("wheel", e => { zoom = Math.max(8, Math.min(50, zoom * (1 + Math.sign(e.deltaY) * .1))); frame(); });
 
 { const sky = new THREE.Scene(), sg = new THREE.SphereGeometry(50, 32, 16), col = []; const p = sg.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50, c = y > 0 ? new THREE.Color(0xbfd6ea).lerp(new THREE.Color(0x6f9cc8), y) : new THREE.Color(0x8a7a5e); col.push(c.r, c.g, c.b); }
@@ -290,13 +293,13 @@ for (const [x, z] of [[-3.5, 4.4], [4.5, 4.4], [-9, -3], [14.6, -4]]) cypress(x,
 for (const [x, z, c] of [[-1, 5.6, 0x8c2f3a], [2.4, 4.4, 0x2d5a8c], [-8, 5.2, 0xd9b44a], [-11.5, 5.8, 0x4a6b3a]]) person(x, z, c);
 
 /* ---------- chizish ---------- */
-addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
-let drag = null, az = Math.PI / 4;
+addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); frame(); });
+let drag = null, az = Math.PI / 4; /* aylantirish 90 darajalik qadamlar bilan, izometriya buzilmasin */
 addEventListener("pointerdown", e => drag = e.clientX); addEventListener("pointerup", () => drag = null);
-addEventListener("pointermove", e => { if (drag == null) return; az -= (e.clientX - drag) * .005; drag = e.clientX; placeCam(az); });
+addEventListener("pointermove", e => { if (drag == null) return; const dx = e.clientX - drag; if (Math.abs(dx) > 80) { az -= Math.sign(dx) * Math.PI / 2; drag = e.clientX; placeCam(az); } });
 const clock = new THREE.Timer();
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({radius: 1.6, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 16}); ao.blendIntensity = .85; composer.addPass(ao);
+const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({radius: 1.2, distanceExponent: 1.4, thickness: 2, scale: 1.2, samples: 16}); ao.blendIntensity = .85; composer.addPass(ao);
 composer.addPass(new OutputPass());
 addEventListener("resize", () => composer.setSize(innerWidth, innerHeight));
 renderer.setAnimationLoop(t => { clock.update(t); const s = clock.getElapsed(); water.position.y = -.55 + Math.sin(s) * .015; composer.render(); window.__ready = true; });
