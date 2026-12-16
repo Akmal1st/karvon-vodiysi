@@ -317,7 +317,7 @@ function bake(build, {shadow = true, flat = false} = {}) {
   renderer.render(s, bcam); const img = renderer.domElement.toDataURL("image/png"); let sh = null;
   if (shadow) { const hide = new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false}), keep = [];
     s.traverse(o => { if (o.isMesh) { keep.push([o, o.material]); o.material = hide; } });
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: .42})); c.receiveShadow = true; c.position.y = .002; s.add(c);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({opacity: 1}) /* to'liq qora: 2D da soyalar bitta qatlamga yig'ilib, keyin bir xil shaffoflikda chiziladi */); c.receiveShadow = true; c.position.y = .002; s.add(c);
     renderer.render(s, bcam); sh = renderer.domElement.toDataURL("image/png"); for (const [o, m] of keep) o.material = m; }
   return {img, sh, w: W, h: H, ax: -x0 * PPU, ay: y1 * PPU};
 }
@@ -337,7 +337,21 @@ window.bakeAll = () => {
   out.house1 = bake(() => house(0, 0, 0)); out.house2 = bake(() => house(0, 0, 0, 2.6, 2.8, 2.2)); out.house3 = bake(() => house(0, 0, 0, 3.2, 3, 2.6, {awning: true}));
   out.house4 = bake(() => house(0, 0, -Math.PI / 2, 3, 3, 2.3));
   out.palace = bake(() => palace(0, 0));
-  for (let i = 0; i < 3; i++) out[`tree${i}`] = bake(() => tree(0, 0, .9 + i * .18));
+  for (let i = 0; i < 6; i++) out[`tree${i}`] = bake(() => tree(0, 0, .8 + i * .1));
+  const bushM = new THREE.MeshStandardMaterial({vertexColors: true, map: leafT.map, bumpMap: leafT.bump, bumpScale: 3, roughness: .9});
+  for (let i = 0; i < 3; i++) out[`bush${i}`] = bake(() => { const base = new THREE.Color().setHSL(.2 + rnd() * .06, .35, .26 + rnd() * .06);
+    for (let k = 0; k < 3 + i; k++) { const geo = mergeVertices(new THREE.IcosahedronGeometry(.35 + rnd() * .25, 3)), p = geo.attributes.position, cols = [];
+      for (let j = 0; j < p.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(p, j), q = v.clone().normalize(), kk = 1 + (fbm(q.x * 3 + k * 5, q.y * 3 + q.z * 3, 3) - .5) * .5; p.setXYZ(j, v.x * kk, v.y * kk * .7, v.z * kk); const l = .7 + (q.y + 1) * .22; cols.push(base.r * l, base.g * l, base.b * l); }
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals(); add(geo, bushM, (rnd() - .5) * .9, .25, (rnd() - .5) * .9); } });
+  const rockM = new THREE.MeshStandardMaterial({color: 0x9a9184, roughness: .95, map: dirt.map, bumpMap: dirt.bump, bumpScale: 3});
+  for (let i = 0; i < 3; i++) out[`rock${i}`] = bake(() => { for (let k = 0; k < 1 + i; k++) { const geo = mergeVertices(new THREE.DodecahedronGeometry(.3, 1)), p = geo.attributes.position;
+    for (let j = 0; j < p.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(p, j), kk = 1 + (hash(j, k * 9 + i) - .5) * .3; p.setXYZ(j, v.x * kk, v.y * kk, v.z * kk); } geo.computeVertexNormals();
+    const m = add(geo, rockM, (rnd() - .5) * .8, .08, (rnd() - .5) * .8); m.scale.set(.8 + rnd(), .5 + rnd() * .4, .8 + rnd()); m.rotation.y = rnd() * 6; } });
+  const reedM = new THREE.MeshStandardMaterial({color: 0x6f7a3a, roughness: .8}), headM = new THREE.MeshStandardMaterial({color: 0x5a3a22, roughness: .9});
+  for (let i = 0; i < 2; i++) out[`reed${i}`] = bake(() => { const st = new THREE.CylinderGeometry(.012, .02, 1, 4); st.translate(0, .5, 0); const n = 70, im = new THREE.InstancedMesh(st, reedM, n), hd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.03, .14, 2, 6), headM, n), o = new THREE.Object3D(), c = new THREE.Color();
+    for (let k = 0; k < n; k++) { const h = .7 + rnd() * .8; o.position.set((rnd() - .5) * 1.6, 0, (rnd() - .5) * 1.6); o.rotation.set((rnd() - .5) * .35, 0, (rnd() - .5) * .35); o.scale.set(1, h, 1); o.updateMatrix(); im.setMatrixAt(k, o.matrix); c.setHSL(.15 + rnd() * .06, .35, .3 + rnd() * .15); im.setColorAt(k, c);
+      o.position.y = h; o.scale.set(1, 1, 1); o.updateMatrix(); hd.setMatrixAt(k, rnd() < .35 ? o.matrix : new THREE.Matrix4().makeScale(0, 0, 0)); }
+    for (const m of [im, hd]) { m.castShadow = m.receiveShadow = true; scene.add(m); } });
   out.bridge = bake(() => bridge(0, 0)); out.cypress = bake(() => cypress(0, 0)); out.well = bake(() => well(0, 0)); out.tandoor = bake(() => tandoor(0, 0));
   out.wheat = bake(() => wheatField(-1, -1, 2, 2));
   out.wallx = bake(() => duval(-2, 0, 2, 0)); out.wallz = bake(() => duval(0, -2, 0, 2));
