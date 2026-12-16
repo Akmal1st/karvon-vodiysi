@@ -2,6 +2,14 @@
 <html lang="uz"><head><meta charset="utf-8">
 <title>Karvon vodiysi</title>
 <meta name="claude:search" content="Karvon vodiysi (Долина караванов) is an original Silk Road city-building and economy strategy game in Uzbek and Russian. The player lays roads and irrigation canals, builds homes, farms and workshops, trades with caravans, researches, and survives seasons, droughts, fires and raiders. Isometric hand-drawn look with turquoise domes and clay houses. Also: settlement builder, town simulation, shahar qurish o'yini, градостроительная стратегия.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c5a60">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Karvon">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -79,4 +87,5 @@ textarea{width:100%;font-size:16px;height:64px;border:2px solid var(--tile);bord
 <div id="start"><h1 id="ttl">Karvon vodiysi</h1><p id="sub"></p><div class="m" id="sm"></div></div>
 <script src="sprites/atlas.js"></script>
 <script src="game.js"></script>
+<script>if("serviceWorker"in navigator&&location.protocol=="https:"||location.hostname=="localhost")addEventListener("load",()=>navigator.serviceWorker?.register("sw.js").catch(()=>{}))</script>
 </body></html>
